@@ -1,0 +1,58 @@
+feature: "UC26 — Listar Eventos"
+source_spec: docs/planejamento/uc26-listar-eventos/02-uc-listar-eventos.md
+source_breakdown: docs/planejamento/uc26-listar-eventos/03-planejamento-github.md
+tasks:
+  - id: SUB-01
+    status: completed
+    traceability: [RF-UC26-02, RF-UC26-05, RF-UC26-06, RF-UC26-07, RF-UC26-11]
+    evidence:
+      - src/modules/events/repositories/events.repository.interface.ts
+  - id: SUB-02
+    status: completed
+    traceability: [CA-UC26-02, CA-UC26-05, CA-UC26-06, CA-UC26-07, CA-UC26-08, CA-UC26-10, CA-UC26-14]
+    evidence:
+      - src/modules/events/persistence/typeorm-events.repository.ts
+      - test/events.postgres.integration.test.ts
+  - id: SUB-03
+    status: completed
+    traceability: [CA-UC26-02, CA-UC26-03, CA-UC26-07, CA-UC26-08, CA-UC26-14]
+    evidence:
+      - src/modules/events/repositories/in-memory-events.repository.ts
+      - src/modules/events/repositories/in-memory-events.repository.spec.ts
+  - id: SUB-04
+    status: completed
+    traceability: [CA-UC26-05, CA-UC26-08, CA-UC26-13]
+    evidence:
+      - src/modules/events/services/events.service.ts
+      - src/modules/events/services/events-listing.service.spec.ts
+  - id: SUB-05
+    status: completed
+    traceability: [CA-UC26-01, CA-UC26-04, CA-UC26-06, CA-UC26-11, CA-UC26-12, CA-UC26-14]
+    evidence:
+      - src/modules/events/events.controller.ts
+      - src/modules/events/dtos/list-events-query.dto.ts
+      - src/modules/events/dtos/list-events-response.dto.ts
+      - src/modules/events/mappers/list-events-response.mapper.ts
+      - test/events-listing.http-spec.ts
+  - id: SUB-06
+    status: completed
+    traceability: [CA-UC26-01, CA-UC26-02, CA-UC26-03, CA-UC26-04, CA-UC26-05, CA-UC26-06, CA-UC26-07, CA-UC26-08, CA-UC26-09, CA-UC26-10, CA-UC26-11, CA-UC26-12, CA-UC26-13, CA-UC26-14]
+    evidence:
+      - test/events-listing.e2e-spec.ts
+      - test/events.postgres.integration.test.ts
+  - id: SUB-07
+    status: completed_with_live_data_limitation
+    traceability: [RF-UC26-01, RF-UC26-05, RF-UC26-06, RF-UC26-07, RF-UC26-08, RF-UC26-09, RF-UC26-10, RF-UC26-11, RF-UC26-12]
+    evidence:
+      - http-rest-client/events/uc26-listar-eventos/events-controller.http
+      - http-rest-client/events/uc26-listar-eventos/test-scenarios.http
+      - http-rest-client/containerizado/03-events-listar-eventos.http
+      - http-rest-client/containerizado/run-checks.sh
+      - docs/planejamento/uc26-listar-eventos/05-matriz-evidencias-uc26.md
+live_data_limitation:
+  - "Development DB contained zero published events; full and durability script checks passed with an empty live listing."
+  - "The two script-created verification records remained planning and were not altered or deleted."
+versioning:
+  staged: false
+  committed: false
+  pushed: false

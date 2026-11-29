@@ -1,0 +1,39 @@
+@baseUrl = http://localhost:3000
+
+### CA-UC26-01/04/05 - Listagem publica padrao → esperado: 200 OK
+GET {{baseUrl}}/events
+Accept: application/json
+
+### CA-UC26-08 - Filtrar por trecho do nome → esperado: 200 OK
+GET {{baseUrl}}/events?name=arena
+Accept: application/json
+
+### CA-UC26-07 - Ordenacao por data e desempate por eventId → esperado: 200 OK
+GET {{baseUrl}}/events
+Accept: application/json
+
+### CA-UC26-05/06 - Paginar com limite maximo → esperado: 200 OK
+GET {{baseUrl}}/events?page=1&limit=100
+Accept: application/json
+
+### CA-UC26-10 - Pagina alem do fim → esperado: 200 OK com items vazio
+GET {{baseUrl}}/events?page=999999&limit=20
+Accept: application/json
+
+### CA-UC26-11 - Pagina invalida → esperado: 400 Bad Request
+GET {{baseUrl}}/events?page=0
+Accept: application/json
+
+### CA-UC26-06 - Limite acima do maximo → esperado: 400 Bad Request
+GET {{baseUrl}}/events?limit=101
+Accept: application/json
+
+### Regressao de roteamento - Rota inexistente → esperado: 404 Not Found
+GET {{baseUrl}}/events/rota-inexistente-uc26
+Accept: application/json
+
+### FE-UC26-02/03 - Falha de leitura ou dado inconsistente → esperado: 500
+# Requer falha de persistencia ou fixture elegivel com date/location nulo.
+# O teste automatizado isolado cobre essas pre-condicoes sem alterar o banco local.
+GET {{baseUrl}}/events
+Accept: application/json

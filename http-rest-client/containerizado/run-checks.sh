@@ -6,11 +6,14 @@ set -u
 
 BASE="${BASE_URL:-http://localhost:3000}"
 DURABILITY=0
+UC26_READONLY=0
 pass=0
 fail=0
 
 if [ "${1:-}" = "--durability" ]; then
   DURABILITY=1
+elif [ "${1:-}" = "--uc26-readonly" ]; then
+  UC26_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -30,6 +33,66 @@ check() {
 
 status() {
   curl --silent --show-error --max-time 10 -o /dev/null -w '%{http_code}' "$@"
+}
+
+parse_list_response() {
+  powershell.exe -NoProfile -Command '
+$json = [Console]::In.ReadToEnd()
+try {
+  if ([string]::IsNullOrWhiteSpace($json)) {
+    throw "Empty JSON response"
+  }
+  $body = ConvertFrom-Json -InputObject $json -ErrorAction Stop
+  if ($null -eq $body) {
+    throw "Invalid JSON response"
+  }
+  $topKeys = @($body.PSObject.Properties.Name | Sort-Object) -join ","
+  $envelope = if ($topKeys -eq "items,limit,page,total") { "valid" } else { "invalid" }
+  $items = @($body.items)
+  $itemContract = "valid"
+  $extraProperty = "absent"
+
+  if ($items.Count -eq 0) {
+    $itemContract = "empty"
+  }
+
+  foreach ($item in $items) {
+    $itemKeys = @($item.PSObject.Properties.Name | Sort-Object) -join ","
+    $date = [DateTimeOffset]::MinValue
+    $dateValid = [DateTimeOffset]::TryParseExact(
+      [string]$item.date,
+      "yyyy-MM-ddTHH:mm:ss.fffZ",
+      [Globalization.CultureInfo]::InvariantCulture,
+      [Globalization.DateTimeStyles]::AssumeUniversal,
+      [ref]$date
+    )
+    if ($itemKeys -ne "date,eventId,location,name,status" -or
+        $item.status -ne "published" -or
+        [string]::IsNullOrWhiteSpace([string]$item.eventId) -or
+        [string]::IsNullOrWhiteSpace([string]$item.name) -or
+        [string]::IsNullOrWhiteSpace([string]$item.location) -or
+        -not $dateValid) {
+      $itemContract = "invalid"
+    }
+    if (@($item.PSObject.Properties.Name) -contains "campoExtra") {
+      $extraProperty = "present"
+    }
+  }
+
+  [Console]::Write((@(
+    $envelope,
+    $itemContract,
+    $extraProperty,
+    [string]($items.Count -eq 0),
+    [string]$body.page,
+    [string]$body.limit,
+    [string]$body.total
+  ) -join "|"))
+} catch {
+  [Console]::Write("invalid|invalid|invalid|invalid|||")
+  exit 2
+}
+' < "$1"
 }
 
 sql() {
@@ -72,6 +135,54 @@ POWERSHELL
   encoded="$(printf '%s' "$ps_script" | iconv -f UTF-8 -t UTF-16LE | base64 | tr -d '\r\n')" || return 1
   powershell.exe -NoProfile -EncodedCommand "$encoded"
 }
+
+if [ "$UC26_READONLY" -eq 1 ]; then
+  printf 'UC26 - VERIFICACAO SOMENTE LEITURA\n'
+  response_file="$(mktemp)" || exit 1
+  trap 'rm -f "$response_file"' EXIT
+
+  listing_status="$(curl --silent --show-error --max-time 10 \
+    -o "$response_file" -w '%{http_code}' "$BASE/events")"
+  check 'GET /events' '200' "$listing_status"
+  listing_values="$(parse_list_response "$response_file")"
+  listing_parse_status=$?
+  IFS='|' read -r envelope item_contract extra_property no_items listing_page listing_limit listing_total <<< "$listing_values"
+  check 'resposta de listagem JSON valida' '0' "$listing_parse_status"
+  check 'campos do envelope' 'valid' "$envelope"
+  if [ "$item_contract" = 'valid' ] || [ "$item_contract" = 'empty' ]; then
+    item_contract_result='valid-or-empty'
+  else
+    item_contract_result='invalid'
+  fi
+  check 'campos exatos dos itens' 'valid-or-empty' "$item_contract_result"
+  check 'campo extra ausente' 'absent' "$extra_property"
+  check 'pagina padrao' '1' "$listing_page"
+  check 'limite padrao' '20' "$listing_limit"
+  maximum_limit_status="$(status "$BASE/events?limit=100")"
+  check 'limit maximo 100' '200' "$maximum_limit_status"
+
+  invalid_page_status="$(status "$BASE/events?page=0")"
+  check 'page invalido 400' '400' "$invalid_page_status"
+  invalid_limit_status="$(status "$BASE/events?limit=101")"
+  check 'limit invalido 400' '400' "$invalid_limit_status"
+
+  beyond_status="$(curl --silent --show-error --max-time 10 \
+    -o "$response_file" -w '%{http_code}' \
+    "$BASE/events?page=999999&limit=20")"
+  check 'pagina alem do fim 200' '200' "$beyond_status"
+  beyond_values="$(parse_list_response "$response_file")"
+  beyond_parse_status=$?
+  IFS='|' read -r beyond_envelope beyond_items beyond_extra beyond_empty beyond_page beyond_limit beyond_total <<< "$beyond_values"
+  check 'resposta da pagina alem do fim valida' '0' "$beyond_parse_status"
+  check 'pagina alem do fim sem itens' 'True' "$beyond_empty"
+  check 'numero da pagina solicitada' '999999' "$beyond_page"
+
+  missing_status="$(status "$BASE/events/rota-inexistente-uc26")"
+  check 'rota inexistente continua 404' '404' "$missing_status"
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
 
 printf 'SERVICOS\n'
 api_status="$(powershell.exe -NoProfile -Command 'docker compose ps api' 2>/dev/null | grep -c 'Up' || true)"
@@ -206,6 +317,43 @@ if [ "$DURABILITY" -eq 1 ] && [ "$id_valid" = 'válido' ]; then
     check 'registro após restart permanece idêntico' 'identico' 'diferente-ou-ausente'
   fi
 fi
+
+printf '\nCASO DE USO - LISTAGEM UC26\n'
+listing_status="$(curl --silent --show-error --max-time 10 \
+  -o "$response_file" -w '%{http_code}' "$BASE/events")"
+check 'GET /events' '200' "$listing_status"
+listing_values="$(parse_list_response "$response_file")"
+listing_parse_status=$?
+IFS='|' read -r envelope item_contract extra_property no_items listing_page listing_limit listing_total <<< "$listing_values"
+check 'resposta de listagem JSON valida' '0' "$listing_parse_status"
+check 'campos do envelope' 'valid' "$envelope"
+if [ "$item_contract" = 'valid' ] || [ "$item_contract" = 'empty' ]; then
+  item_contract_result='valid-or-empty'
+else
+  item_contract_result='invalid'
+fi
+check 'campos exatos dos itens' 'valid-or-empty' "$item_contract_result"
+check 'campo extra ausente' 'absent' "$extra_property"
+check 'pagina padrao' '1' "$listing_page"
+check 'limite padrao' '20' "$listing_limit"
+maximum_limit_status="$(status "$BASE/events?limit=100")"
+check 'limit maximo 100' '200' "$maximum_limit_status"
+invalid_page_status="$(status "$BASE/events?page=0")"
+check 'page invalido 400' '400' "$invalid_page_status"
+invalid_limit_status="$(status "$BASE/events?limit=101")"
+check 'limit invalido 400' '400' "$invalid_limit_status"
+filtered_status="$(status "$BASE/events?name=uc26-script-sem-resultado")"
+check 'filtro por nome 200' '200' "$filtered_status"
+beyond_status="$(curl --silent --show-error --max-time 10 \
+  -o "$response_file" -w '%{http_code}' \
+  "$BASE/events?page=999999&limit=20")"
+check 'pagina alem do fim 200' '200' "$beyond_status"
+beyond_values="$(parse_list_response "$response_file")"
+beyond_parse_status=$?
+IFS='|' read -r beyond_envelope beyond_items beyond_extra beyond_empty beyond_page beyond_limit beyond_total <<< "$beyond_values"
+check 'resposta da pagina alem do fim valida' '0' "$beyond_parse_status"
+check 'pagina alem do fim sem itens' 'True' "$beyond_empty"
+check 'numero da pagina solicitada' '999999' "$beyond_page"
 
 printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

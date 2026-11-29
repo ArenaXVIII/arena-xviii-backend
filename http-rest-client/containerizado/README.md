@@ -1,4 +1,4 @@
-# Verificacao HTTP containerizada - UC03
+# Verificacao HTTP containerizada - UC03 e UC26
 
 ## Finalidade
 
@@ -24,7 +24,32 @@ docker compose ps
 | `00-smoke.http` | Sanidade da API e rota inexistente |
 | `01-events-divulgar-evento.http` | Contrato de cadastro usado pelo fluxo UC03 |
 | `02-apoio.http` | Verificacao de divulgacao sem dados previamente preparados |
-| `run-checks.sh` | Assercoes automatizadas e durabilidade |
+| `03-events-listar-eventos.http` | Listagem publica do UC26, filtros e validacao de query |
+| `run-checks.sh` | Assercoes automatizadas UC03/UC26 e durabilidade |
+
+### Verificacao somente leitura do UC26
+
+Para validar apenas a listagem e seus parametros contra uma API ja iniciada, sem
+consultar Docker, gravar no banco ou reiniciar servicos:
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc26-readonly
+```
+
+O modo envia somente `GET` para `/events`, `?limit=100`, parametros invalidos,
+pagina alem do fim e rota inexistente. Ele verifica o envelope, os campos exatos
+dos itens quando houver resultados, a ausencia de `campoExtra` e os status
+esperados. Se nao houver eventos publicados, a verificacao do formato de item
+permanece sem fixture concreta; os testes E2E e de integracao cobrem esse caso
+com eventos publicados isolados.
+
+Contrato UC26: `GET /events?page=1&limit=20&name=<trecho>` retorna
+`items`, `page`, `limit` e `total`. Cada item contem somente `eventId`, `name`,
+`status`, `date` e `location`. Sao listados eventos atualmente `published` e
+nao removidos logicamente, em ordem de data crescente e `eventId` crescente;
+`name` e uma busca parcial sem diferenca entre maiusculas/minusculas. O limite
+maximo e 100. Parametros invalidos retornam 400; falhas de leitura ou dados
+elegiveis inconsistentes retornam 500 generico.
 
 ## Verificacao automatizada
 
@@ -44,13 +69,26 @@ Ao iniciar o Bash via PowerShell/WSL, defina `BASE_URL` dentro do comando Bash; 
 BASE_URL=http://localhost:9 bash http-rest-client/containerizado/run-checks.sh
 ```
 
+Se o Bash for WSL e `localhost` nao alcançar a API que esta no Windows, use o
+gateway Windows exibido por `ip route show default` no valor de `BASE_URL`,
+definindo-o dentro do comando Bash.
+
+O modo completo sem argumento e o modo `--durability` mantem as verificacoes do
+UC03 e gravam um evento de cadastro no banco de desenvolvimento. `--durability`
+reinicia somente o contêiner `api`. Execute esses modos apenas com autorizacao
+expressa para gravacao/reinicio; `--uc26-readonly` nao realiza essas operacoes.
+
 O helper de persistencia le `POSTGRES_USER` e `POSTGRES_DB` do container `postgres`, consulta apenas o `eventId` criado pela propria execucao e compara o JSON completo da linha antes/depois do restart. O corpo HTTP de cadastro valida os campos `eventId`, `status`, `createdAt` e `message`, e rejeita propriedades extras.
 
 ## Dados gravados
 
 Cada execucao normal grava no máximo um evento via `POST /events`. A execução com `--durability` pode gravar até um evento adicional. Os registros não são removidos.
 
-O script não usa `down`, `down -v`, remocao de volumes ou prune. Não reinicia PostgreSQL, não executa migrations e não acessa o banco de testes.
+O script não usa `down`, `down -v`, remocao de volumes ou prune. O modo completo
+nao reinicia PostgreSQL, nao aplica migrations e nao acessa o banco de testes.
+O modo `--uc26-readonly` nao chama Docker e nao acessa nenhum banco diretamente.
+A API pode fazer leituras normais no armazenamento configurado; o modo nao envia
+operacoes de escrita.
 
 ## Consulta SQL manual
 

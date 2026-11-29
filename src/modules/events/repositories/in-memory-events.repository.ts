@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
 import { Event } from '../entities/event.entity.js';
-import type { IEventsRepository } from './events.repository.interface.js';
+import { EventListingDataInconsistencyException } from '../exceptions/event-listing-data-inconsistency.exception.js';
+import type {
+  EventListingQuery,
+  IEventsRepository,
+} from './events.repository.interface.js';
+import type { EventListingPage } from './events.repository.interface.js';
 
 @Injectable()
 export class InMemoryEventsRepository implements IEventsRepository {
@@ -31,6 +36,53 @@ export class InMemoryEventsRepository implements IEventsRepository {
     const savedEvent = this.clone(event);
     this.events.set(savedEvent.eventId, savedEvent);
     return Promise.resolve(this.clone(savedEvent));
+  }
+
+  async listPublishedEvents(
+    query: EventListingQuery,
+  ): Promise<EventListingPage> {
+    const normalizedName = query.name?.trim().toLowerCase();
+    const eligible = [...this.events.values()].filter((event) => {
+      if (
+        event.getStatus() !== EventStatus.PUBLISHED ||
+        event.deletedAt !== null
+      ) {
+        return false;
+      }
+
+      return (
+        !normalizedName ||
+        event.name.toLowerCase().includes(normalizedName)
+      );
+    });
+
+    if (eligible.some((event) => event.date === null || event.location === null)) {
+      throw new EventListingDataInconsistencyException();
+    }
+
+    eligible.sort((left, right) => {
+      const dateDifference = left.date!.getTime() - right.date!.getTime();
+      if (dateDifference !== 0) {
+        return dateDifference;
+      }
+      if (left.eventId < right.eventId) {
+        return -1;
+      }
+      if (left.eventId > right.eventId) {
+        return 1;
+      }
+      return 0;
+    });
+
+    const offset = (query.page - 1) * query.limit;
+    return {
+      items: eligible.slice(offset, offset + query.limit).map((event) =>
+        this.clone(event),
+      ),
+      page: query.page,
+      limit: query.limit,
+      total: eligible.length,
+    };
   }
 
   seed(event: Event): void {
