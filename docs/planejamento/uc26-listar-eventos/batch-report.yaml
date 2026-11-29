@@ -1,0 +1,138 @@
+batch_id: UC26
+feature: "UC26 — Listar Eventos"
+status: complete_with_live_data_limitation
+planning_artifacts:
+  feature_spec: docs/planejamento/uc26-listar-eventos/02-uc-listar-eventos.md
+  work_breakdown: docs/planejamento/uc26-listar-eventos/03-planejamento-github.md
+  standalone_plan_md: absent
+required_endpoints:
+  - method: GET
+    path: /events
+    source: docs/planejamento/uc26-listar-eventos/02-uc-listar-eventos.md
+    status: implemented_and_verified_in_tests
+acceptance_criteria:
+  CA-UC26-01: verified
+  CA-UC26-02: verified
+  CA-UC26-03: verified
+  CA-UC26-04: verified
+  CA-UC26-05: verified
+  CA-UC26-06: verified
+  CA-UC26-07: verified
+  CA-UC26-08: verified
+  CA-UC26-09: verified
+  CA-UC26-10: verified
+  CA-UC26-11: verified
+  CA-UC26-12: verified
+  CA-UC26-13: verified
+  CA-UC26-14: verified
+work_units:
+  - id: SUB-01
+    status: complete
+    summary: Added typed listing query/page to the repository port.
+    suggested_commit: "feat(UC26): add paginated published-event query contract"
+  - id: SUB-02
+    status: complete
+    summary: Added TypeORM published-event query, filtering, stable order, pagination, and full-result consistency check.
+    suggested_commit: "feat(UC26): implement TypeORM event listing"
+  - id: SUB-03
+    status: complete
+    summary: Added matching in-memory behavior and adapter tests; legacy import path re-exports the canonical adapter.
+    suggested_commit: "feat(UC26): add in-memory event listing"
+  - id: SUB-04
+    status: complete
+    summary: Added service defaults and trimmed optional name filter.
+    suggested_commit: "feat(UC26): add event listing service"
+  - id: SUB-05
+    status: complete
+    summary: Added query/response DTOs, explicit mapper, and public GET /events.
+    suggested_commit: "feat(UC26): expose public GET events endpoint"
+  - id: SUB-06
+    status: complete
+    summary: Added HTTP, in-memory E2E, and isolated PostgreSQL coverage for the acceptance criteria.
+    suggested_commit: "test(UC26): verify listing HTTP and persistence behavior"
+  - id: SUB-07
+    status: complete_with_empty_published_data_limitation
+    summary: Added per-UC REST Client scenarios; full and durability scripts passed, but development DB had no published events to exercise a non-empty live listing.
+    suggested_commit: "docs(UC26): add listing REST Client scenarios"
+validation:
+  build:
+    command: pnpm build
+    exit_code: 0
+  lint:
+    command: pnpm lint
+    exit_code: 0
+  unit_http:
+    command: pnpm test
+    exit_code: 0
+    files_passed: 9
+    tests_passed: 33
+  postgres_integration:
+    command: pnpm test:integration
+    exit_code: 0
+    files_passed: 1
+    tests_passed: 4
+    environment: isolated_TEST_DB
+  e2e:
+    command: pnpm test:e2e
+    exit_code: 0
+    files_passed: 3
+    tests_passed: 18
+    environment: in_memory_NODE_ENV_test
+  bash_syntax:
+    command: "bash -n http-rest-client/containerizado/run-checks.sh"
+    exit_code: 0
+  read_only_script:
+    exit_code: 0
+    checks_passed: 15
+    checks_failed: 0
+    fixture: in_memory_published_event
+  invalid_base_url:
+    expected_exit_code: 1
+    observed_exit_code: 1
+    checks_passed: 0
+    checks_failed: 15
+  docker_image_build:
+    command: docker compose build api
+    exit_code: 0
+    embedded_build: pnpm build
+  deployed_api:
+    result: GET /events returned 200 after rebuilding the stale image and recreating only api
+    exit_code: 0
+    postgres_restarted: false
+  container_normal:
+    command: "bash http-rest-client/containerizado/run-checks.sh"
+    exit_code: 0
+    checks_passed: 35
+    checks_failed: 0
+    record_created:
+      event_id: 34fc8c99-e0e3-484b-882e-53316e63b63c
+      status: planning
+  container_durability:
+    command: "bash http-rest-client/containerizado/run-checks.sh --durability"
+    exit_code: 0
+    checks_passed: 38
+    checks_failed: 0
+    api_only_restart: true
+    postgres_restarted: false
+    full_row_identical_after_restart: true
+    record_created:
+      event_id: 1d2d8722-a5d7-41c3-a592-6cb396583c60
+      status: planning
+  development_published_listing:
+    total_before_and_after: 0
+    limitation: "No published events were available; both verification records remained planning."
+  yaml_artifacts:
+    parser: PyYAML
+    files_validated: 2
+    exit_code: 0
+    result: valid
+warnings:
+  - severity: medium
+    message: "Development database had zero published events. The live endpoint returned an empty 200; published-item behavior is evidenced by isolated integration/E2E fixtures."
+  - severity: info
+    message: "No method/ validators, project-profile.md, or UC26 state.yaml exist; manual artifact/test traceability is recorded."
+github:
+  issues_created: false
+  pull_requests_created: false
+  commits_created: false
+  push_or_merge_performed: false

@@ -1,0 +1,46 @@
+@baseUrl = http://localhost:3000
+
+### CA-UC26-01 - Acesso anonimo → esperado: 200 OK
+GET {{baseUrl}}/events
+Accept: application/json
+
+### CA-UC26-02/03 - Somente published e nao removidos logicamente → esperado: 200 OK
+GET {{baseUrl}}/events
+Accept: application/json
+
+### CA-UC26-04 - Contrato fechado e data ISO-8601 → esperado: 200 OK
+GET {{baseUrl}}/events
+Accept: application/json
+
+### CA-UC26-05/06 - Defaults e limite maximo → esperado: 200 OK
+GET {{baseUrl}}/events?limit=100
+Accept: application/json
+
+### CA-UC26-07 - Ordenacao estavel → esperado: 200 OK
+GET {{baseUrl}}/events
+Accept: application/json
+
+### CA-UC26-08 - Nome parcial case-insensitive → esperado: 200 OK
+GET {{baseUrl}}/events?name=%20ARENA%20
+Accept: application/json
+
+### CA-UC26-08/09 - Lista sem resultados → esperado: 200 OK, items vazio
+GET {{baseUrl}}/events?name=uc26-sem-resultado
+Accept: application/json
+
+### CA-UC26-10 - Pagina alem do fim → esperado: 200 OK, items vazio
+GET {{baseUrl}}/events?page=999999
+Accept: application/json
+
+### CA-UC26-11 - Page nao inteiro ou menor que um → esperado: 400 Bad Request
+GET {{baseUrl}}/events?page=1.5
+Accept: application/json
+
+### CA-UC26-06 - Limit nao inteiro, menor que um ou maior que cem → esperado: 400
+GET {{baseUrl}}/events?limit=101
+Accept: application/json
+
+### CA-UC26-12/14 - Falha de leitura ou inconsistencia → esperado: 500 generico
+# Exercitado por testes HTTP/E2E com falha simulada e fixtures isoladas.
+GET {{baseUrl}}/events
+Accept: application/json

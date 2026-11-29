@@ -1,0 +1,25 @@
+@baseUrl = http://localhost:3000
+
+### CA-UC26-01/04/05 - Listagem publica padrao → esperado: 200 OK
+GET {{baseUrl}}/events
+Accept: application/json
+
+### CA-UC26-08 - Busca por nome parcial → esperado: 200 OK
+GET {{baseUrl}}/events?name=arena
+Accept: application/json
+
+### CA-UC26-10 - Pagina alem do fim → esperado: 200 OK com items vazio
+GET {{baseUrl}}/events?page=999999
+Accept: application/json
+
+### CA-UC26-11 - Page invalido → esperado: 400 Bad Request
+GET {{baseUrl}}/events?page=0
+Accept: application/json
+
+### CA-UC26-06 - Limit maior que 100 → esperado: 400 Bad Request
+GET {{baseUrl}}/events?limit=101
+Accept: application/json
+
+### Regressao de roteamento - Rota inexistente → esperado: 404 Not Found
+GET {{baseUrl}}/events/rota-inexistente-uc26
+Accept: application/json

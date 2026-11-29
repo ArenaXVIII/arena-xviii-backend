@@ -2,6 +2,8 @@ import { Inject, Injectable, UnprocessableEntityException } from '@nestjs/common
 import { randomUUID } from 'node:crypto';
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
 import {
+  type EventListingPage,
+  type EventListingQuery,
   EVENTS_REPOSITORY,
   type IEventsRepository,
 } from '../repositories/events.repository.interface.js';
@@ -66,5 +68,17 @@ export class EventsService {
       savedEvent.getUpdatedAt(),
       'Evento divulgado com sucesso.',
     );
+  }
+
+  async listEvents(
+    query: Partial<EventListingQuery> = {},
+  ): Promise<EventListingPage> {
+    const name = query.name?.trim();
+
+    return this.eventsRepository.listPublishedEvents({
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+      ...(name ? { name } : {}),
+    });
   }
 }

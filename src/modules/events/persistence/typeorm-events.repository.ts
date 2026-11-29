@@ -1,8 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, SelectQueryBuilder } from 'typeorm';
+import { EventStatus } from '../../../common/enum/event-status.enum.js';
 import { Event } from '../entities/event.entity.js';
-import type { IEventsRepository } from '../repositories/events.repository.interface.js';
+import { EventListingDataInconsistencyException } from '../exceptions/event-listing-data-inconsistency.exception.js';
+import type {
+  EventListingPage,
+  EventListingQuery,
+  IEventsRepository,
+} from '../repositories/events.repository.interface.js';
 import { EventMapper } from './event.mapper.js';
 import { EventOrmEntity } from './event.orm-entity.js';
 
@@ -23,5 +29,53 @@ export class TypeOrmEventsRepository implements IEventsRepository {
       EventMapper.toPersistence(event),
     );
     return EventMapper.toDomain(savedEntity);
+  }
+
+  async listPublishedEvents(
+    query: EventListingQuery,
+  ): Promise<EventListingPage> {
+    const filteredQuery = this.createPublishedEventsQuery(query);
+    const inconsistentCount = await filteredQuery
+      .clone()
+      .andWhere('(event.date IS NULL OR event.location IS NULL)')
+      .getCount();
+
+    if (inconsistentCount > 0) {
+      throw new EventListingDataInconsistencyException();
+    }
+
+    const [entities, total] = await filteredQuery
+      .orderBy('event.date', 'ASC')
+      .addOrderBy('event.eventId', 'ASC')
+      .skip((query.page - 1) * query.limit)
+      .take(query.limit)
+      .getManyAndCount();
+
+    return {
+      items: entities.map((entity) => EventMapper.toDomain(entity)),
+      page: query.page,
+      limit: query.limit,
+      total,
+    };
+  }
+
+  private createPublishedEventsQuery(
+    query: EventListingQuery,
+  ): SelectQueryBuilder<EventOrmEntity> {
+    const filteredQuery = this.ormRepository
+      .createQueryBuilder('event')
+      .where('event.status = :status', { status: EventStatus.PUBLISHED })
+      .andWhere('event.deletedAt IS NULL');
+    const name = query.name?.trim();
+
+    if (name) {
+      const pattern = `%${name.replace(/[\\%_]/g, '\\$&')}%`;
+      filteredQuery.andWhere(
+        "event.name ILIKE :name ESCAPE E'\\\\'",
+        { name: pattern },
+      );
+    }
+
+    return filteredQuery;
   }
 }

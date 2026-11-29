@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 import { EventStatus } from '../src/common/enum/event-status.enum.js';
 import { CreateEventsTable1794873600000 } from '../src/database/migrations/1794873600000-create-events-table.js';
 import { Event } from '../src/modules/events/entities/event.entity.js';
+import { EventListingDataInconsistencyException } from '../src/modules/events/exceptions/event-listing-data-inconsistency.exception.js';
 import { EventMapper } from '../src/modules/events/persistence/event.mapper.js';
 import { EventOrmEntity } from '../src/modules/events/persistence/event.orm-entity.js';
 import { TypeOrmEventsRepository } from '../src/modules/events/persistence/typeorm-events.repository.js';
@@ -138,4 +139,154 @@ describe('Events PostgreSQL persistence', () => {
     );
     expect(persistedDomainEvent.deletedAt).toBeNull();
   });
+
+  it('lists filtered published events in stable order using isolated fixtures', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const repository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const token = `UC26 ${randomUUID()}`;
+      const sameDate = new Date('2026-11-24T18:00:00.000Z');
+      const pastDate = new Date('2025-11-24T18:00:00.000Z');
+      const [firstTieId, secondTieId] = [randomUUID(), randomUUID()].sort();
+      const fixtures = [
+        new Event(
+          firstTieId,
+          `${token} first tie`,
+          EventStatus.PUBLISHED,
+          sameDate,
+          'UTFPR Medianeira',
+        ),
+        new Event(
+          secondTieId,
+          `${token} second tie`,
+          EventStatus.PUBLISHED,
+          sameDate,
+          'UTFPR Medianeira',
+        ),
+        new Event(
+          randomUUID(),
+          `${token} past event`,
+          EventStatus.PUBLISHED,
+          pastDate,
+          'UTFPR Medianeira',
+        ),
+        new Event(
+          randomUUID(),
+          `${token} planned`,
+          EventStatus.PLANNED,
+          sameDate,
+          'UTFPR Medianeira',
+        ),
+        new Event(
+          randomUUID(),
+          `${token} in organization`,
+          EventStatus.IN_ORGANIZATION,
+          sameDate,
+          'UTFPR Medianeira',
+        ),
+        new Event(
+          randomUUID(),
+          `${token} deleted`,
+          EventStatus.PUBLISHED,
+          sameDate,
+          'UTFPR Medianeira',
+          null,
+          [],
+          [],
+          new Date(),
+          new Date(),
+          new Date(),
+        ),
+      ];
+
+      for (const fixture of fixtures) {
+        await repository.save(fixture);
+      }
+
+      const firstPage = await repository.listPublishedEvents({
+        page: 1,
+        limit: 2,
+        name: token.toUpperCase(),
+      });
+      const secondPage = await repository.listPublishedEvents({
+        page: 2,
+        limit: 2,
+        name: token,
+      });
+
+      expect(firstPage.total).toBe(3);
+      expect(firstPage.items.map(({ eventId }) => eventId)).toEqual([
+        fixtures[2].eventId,
+        firstTieId,
+      ]);
+      expect(secondPage.total).toBe(3);
+      expect(secondPage.items.map(({ eventId }) => eventId)).toEqual([
+        secondTieId,
+      ]);
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
+
+  it.each([
+    ['date', null, 'UTFPR Medianeira'],
+    ['location', new Date('2026-11-24T18:00:00.000Z'), null],
+  ] as const)(
+    'rejects eligible fixtures with null %s before applying pagination',
+    async (_field, date, location) => {
+      if (!dataSource?.isInitialized) {
+        throw new Error('The PostgreSQL test DataSource was not initialized.');
+      }
+
+      const queryRunner = dataSource.createQueryRunner();
+      await queryRunner.connect();
+      await queryRunner.startTransaction();
+
+      try {
+        const repository = new TypeOrmEventsRepository(
+          queryRunner.manager.getRepository(EventOrmEntity),
+        );
+        const token = `UC26 inconsistent ${randomUUID()}`;
+        const valid = new Event(
+          randomUUID(),
+          `${token} valid`,
+          EventStatus.PUBLISHED,
+          new Date('2025-01-01T00:00:00.000Z'),
+          'UTFPR Medianeira',
+        );
+        const inconsistent = new Event(
+          randomUUID(),
+          `${token} inconsistent`,
+          EventStatus.PUBLISHED,
+          date,
+          location,
+        );
+        await repository.save(valid);
+        await repository.save(inconsistent);
+
+        await expect(
+          repository.listPublishedEvents({
+            page: 1,
+            limit: 1,
+            name: token,
+          }),
+        ).rejects.toBeInstanceOf(
+          EventListingDataInconsistencyException,
+        );
+      } finally {
+        await queryRunner.rollbackTransaction();
+        await queryRunner.release();
+      }
+    },
+  );
 });
