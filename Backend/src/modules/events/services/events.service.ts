@@ -70,6 +70,17 @@ export class EventsService {
     );
   }
 
+  async renameEvent(eventId: string, name: string): Promise<Event> {
+    const event = await this.eventsRepository.findEventById(eventId);
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundException();
+    }
+
+    event.rename(name);
+
+    return this.eventsRepository.save(event);
+  }
+
   async getEventById(eventId: string): Promise<Event> {
     const event = await this.eventsRepository.findPublishedEventById(eventId);
     if (!event) {

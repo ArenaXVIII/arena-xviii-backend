@@ -1,10 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
+import { EventNameChangeNotAllowedException } from '../../../common/exceptions/event-name-change-not-allowed.exception.js';
+import { EventNameRequiredException } from '../../../common/exceptions/event-name-required.exception.js';
 import { EventAlreadyPublishedException } from '../../../common/exceptions/event-already-published.exception.js';
 import { EventNotPlannedException } from '../../../common/exceptions/event-not-planned.exception.js';
 import { EventPlanningIncompleteException } from '../../../common/exceptions/event-planning-incomplete.exception.js';
 
+const RENAME_BLOCKED_STATUSES: ReadonlySet<EventStatus> = new Set([
+  EventStatus.CANCELLED,
+  EventStatus.CLOSED,
+]);
+
 export class Event {
+  private _name: string;
   private status: EventStatus;
   private updatedAt: Date;
 
@@ -32,7 +40,7 @@ export class Event {
 
   constructor(
     public readonly eventId: string,
-    public readonly name: string,
+    name: string,
     status: EventStatus | null,
     public readonly date: Date | null = null,
     public readonly location: string | null = null,
@@ -43,8 +51,13 @@ export class Event {
     updatedAt: Date = new Date(),
     public readonly deletedAt: Date | null = null,
   ) {
+    this._name = name;
     this.status = status ?? EventStatus.PLANNING;
     this.updatedAt = updatedAt;
+  }
+
+  get name(): string {
+    return this._name;
   }
 
   public getStatus(): EventStatus {
@@ -53,6 +66,26 @@ export class Event {
 
   public getUpdatedAt(): Date {
     return this.updatedAt;
+  }
+
+  // Caso de uso: Alterar Evento (UC28)
+  public rename(newName: string): void {
+    const normalizedName = newName?.trim();
+    if (!normalizedName) {
+      throw new EventNameRequiredException();
+    }
+
+    // RN-UC28-03: eventos cancelados ou encerrados nao mudam de nome
+    if (RENAME_BLOCKED_STATUSES.has(this.status)) {
+      throw new EventNameChangeNotAllowedException();
+    }
+
+    if (normalizedName === this._name) {
+      return;
+    }
+
+    this._name = normalizedName;
+    this.updatedAt = new Date();
   }
 
   // Caso de uso: Divulgar Evento

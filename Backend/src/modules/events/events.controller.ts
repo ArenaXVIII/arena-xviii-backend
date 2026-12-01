@@ -1,5 +1,6 @@
 import {
   Controller,
+  Body,
   Get,
   Param,
   Patch,
@@ -16,6 +17,10 @@ import { toListEventsResponse } from './mappers/list-events-response.mapper.js';
 import { GetEventParamsDto } from './dtos/get-event-params.dto.js';
 import { GetEventResponseDto } from './dtos/get-event-response.dto.js';
 import { toGetEventResponse } from './mappers/get-event-response.mapper.js';
+import { UpdateEventParamsDto } from './dtos/update-event-params.dto.js';
+import { UpdateEventDto } from './dtos/update-event.dto.js';
+import { UpdateEventResponseDto } from './dtos/update-event-response.dto.js';
+import { toUpdateEventResponse } from './mappers/update-event-response.mapper.js';
 
 @Controller('events')
 @UseFilters(EventsExceptionFilter)
@@ -36,6 +41,18 @@ export class EventsController {
   ): Promise<GetEventResponseDto> {
     const event = await this.eventsService.getEventById(params.eventId);
     return toGetEventResponse(event);
+  }
+
+  @Patch(':eventId')
+  async update(
+    @Param() params: UpdateEventParamsDto,
+    @Body() body: UpdateEventDto,
+  ): Promise<UpdateEventResponseDto> {
+    const event = await this.eventsService.renameEvent(
+      params.eventId,
+      body.name,
+    );
+    return toUpdateEventResponse(event);
   }
 
   @Patch(':eventId/publish')

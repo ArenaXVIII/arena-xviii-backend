@@ -354,4 +354,59 @@ describe('Events PostgreSQL persistence', () => {
       await queryRunner.release();
     }
   });
+
+  it('UC28: renaming updates only name and updatedAt in the same row', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const repository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const stamp = new Date('2026-01-01T00:00:00.000Z');
+      const original = new Event(
+        randomUUID(),
+        'UC28 original',
+        EventStatus.PLANNED,
+        new Date('2026-11-24T18:00:00.000Z'),
+        'UTFPR Medianeira',
+        1250.5,
+        ['responsible-uc28'],
+        ['activity-uc28'],
+        stamp,
+        stamp,
+        null,
+      );
+      await repository.save(original);
+
+      const loaded = await repository.findEventById(original.eventId);
+      loaded!.rename('  UC28 renamed  ');
+      await repository.save(loaded!);
+
+      const rows = await queryRunner.query(
+        'SELECT * FROM "events" WHERE "eventId" = $1',
+        [original.eventId],
+      );
+      expect(rows).toHaveLength(1);
+      const stored = EventMapper.toDomain(rows[0] as EventOrmEntity);
+      expect(stored.name).toBe('UC28 renamed');
+      expect(stored.getUpdatedAt().getTime()).toBeGreaterThan(stamp.getTime());
+      expect(stored.getStatus()).toBe(EventStatus.PLANNED);
+      expect(stored.date?.toISOString()).toBe('2026-11-24T18:00:00.000Z');
+      expect(stored.location).toBe('UTFPR Medianeira');
+      expect(stored.budget).toBe(1250.5);
+      expect(stored.responsibles).toEqual(['responsible-uc28']);
+      expect(stored.activities).toEqual(['activity-uc28']);
+      expect(stored.createdAt.toISOString()).toBe(stamp.toISOString());
+      expect(stored.deletedAt).toBeNull();
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
 });
