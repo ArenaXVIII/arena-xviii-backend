@@ -5,8 +5,8 @@ import { App } from 'supertest/types.js';
 import { EventStatus } from '../src/common/enum/event-status.enum.js';
 import { TicketStatus } from '../src/common/enum/ticket-status.enum.js';
 import { AppModule } from '../src/app.module.js';
-import { Event } from '../src/modules/events/entities/event.entity.js';
 import { InMemoryEventsRepository } from '../src/modules/events/repositories/in-memory-events.repository.js';
+import { InMemoryTicketsRepository } from '../src/modules/events/repositories/in-memory-tickets.repository.js';
 
 const eventPlanning = (date: Date) => ({
   date: date.toISOString(),
@@ -19,6 +19,7 @@ const eventPlanning = (date: Date) => ({
 describe('Register Ticket API (e2e, UC05)', () => {
   let app: INestApplication<App>;
   let repository: InMemoryEventsRepository;
+  let ticketsRepository: InMemoryTicketsRepository;
 
   beforeEach(async () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
@@ -29,6 +30,7 @@ describe('Register Ticket API (e2e, UC05)', () => {
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.init();
     repository = app.get(InMemoryEventsRepository);
+    ticketsRepository = app.get(InMemoryTicketsRepository);
   });
 
   afterEach(async () => {
@@ -68,9 +70,7 @@ describe('Register Ticket API (e2e, UC05)', () => {
 
     expect(response.body.status).toBe(TicketStatus.PENDING);
     expect(response.body.eventId).toBe(eventId);
-    const stored = await app.get('TICKETS_REPOSITORY').findById(
-      response.body.ticketId,
-    );
+    const stored = await ticketsRepository.findById(response.body.ticketId);
     expect(stored?.getStatus()).toBe(TicketStatus.PENDING);
     expect(stored?.name).toBe('Ana Pessoa');
   });
@@ -80,6 +80,10 @@ describe('Register Ticket API (e2e, UC05)', () => {
     const eventId = await eventInOrganization();
 
     await request(server).post(`/events/${eventId}/tickets`).send({}).expect(422);
+    await request(server)
+      .post(`/events/${eventId}/tickets`)
+      .send({ name: 'Ana', email: '' })
+      .expect(400);
     await request(server)
       .post(`/events/${eventId}/tickets`)
       .send({ name: 'Ana', email: 'invalid' })
