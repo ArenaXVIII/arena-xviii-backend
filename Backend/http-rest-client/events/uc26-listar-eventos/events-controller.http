@@ -29,7 +29,8 @@ GET {{baseUrl}}/events?limit=101
 Accept: application/json
 
 ### Regressao de roteamento - Rota inexistente → esperado: 404 Not Found
-GET {{baseUrl}}/events/rota-inexistente-uc26
+# Alterado pelo CA-UC27-09: /events/rota-inexistente-uc26 passou a ser GET /events/:eventId (400).
+GET {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/inexistente
 Accept: application/json
 
 ### FE-UC26-02/03 - Falha de leitura ou dado inconsistente → esperado: 500

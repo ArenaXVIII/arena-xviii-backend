@@ -1,4 +1,4 @@
-# Verificacao HTTP containerizada - UC03 e UC26
+# Verificacao HTTP containerizada - UC03, UC26 e UC27
 
 ## Finalidade
 
@@ -25,7 +25,20 @@ docker compose ps
 | `01-events-divulgar-evento.http` | Contrato de cadastro usado pelo fluxo UC03 |
 | `02-apoio.http` | Verificacao de divulgacao sem dados previamente preparados |
 | `03-events-listar-eventos.http` | Listagem publica do UC26, filtros e validacao de query |
-| `run-checks.sh` | Assercoes automatizadas UC03/UC26 e durabilidade |
+| `04-events-buscar-evento.http` | Busca publica por identificador do UC27 (somente GET) |
+| `run-checks.sh` | Assercoes automatizadas UC03/UC26/UC27 e durabilidade |
+
+### Verificacao somente leitura do UC27
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc27-readonly
+```
+
+Envia somente `GET`: UUID sem evento (`404`), identificador nao UUID (`400`),
+a antiga rota `/events/rota-inexistente-uc26` (agora `400`, CA-UC27-09) e uma rota
+aninhada inexistente (`404`). As mesmas checagens rodam no modo completo. O `200`
+de um evento `published` nao e verificado contra a API real porque o banco de
+desenvolvimento nao tem eventos divulgados; a prova fica nos testes E2E e PostgreSQL.
 
 ### Verificacao somente leitura do UC26
 

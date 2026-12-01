@@ -9,7 +9,10 @@ http-rest-client/
 │   ├── uc03-divulgar-evento/
 │   │   ├── events-controller.http
 │   │   └── test-scenarios.http
-│   └── uc26-listar-eventos/
+│   ├── uc26-listar-eventos/
+│   │   ├── events-controller.http
+│   │   └── test-scenarios.http
+│   └── uc27-buscar-evento/
 │       ├── events-controller.http
 │       └── test-scenarios.http
 └── containerizado/
@@ -17,6 +20,7 @@ http-rest-client/
     ├── 01-events-divulgar-evento.http
     ├── 02-apoio.http
     ├── 03-events-listar-eventos.http
+    ├── 04-events-buscar-evento.http
     ├── README.md
     └── run-checks.sh
 ```
@@ -30,5 +34,5 @@ http-rest-client/
 - Nenhuma credencial foi versionada.
 - A coleção agora contém 11 arquivos, incluindo 9 `.http`; todos os arquivos `.http` declaram a base `http://localhost:3000` e cada requisição possui título com status esperado.
 - Os arquivos preexistentes do UC03 foram movidos sem alteração textual para `events/uc03-divulgar-evento/`, sem stage; o UC26 tem uma subpasta própria.
-- O cenário containerizado `03-events-listar-eventos.http` e a opção somente leitura `run-checks.sh --uc26-readonly` exercitam o contrato de GET sem gravações.
+- O cenário containerizado `03-events-listar-eventos.http` e a opção somente leitura `run-checks.sh --uc26-readonly` exercitam o contrato de GET sem gravações. O UC27 acrescentou `04-events-buscar-evento.http` e `run-checks.sh --uc27-readonly`.
 - O bit executável existe no filesystem (`test -x` passou). O arquivo ainda não está no índice Git; portanto, o modo Git `100755` permanece não confirmado.

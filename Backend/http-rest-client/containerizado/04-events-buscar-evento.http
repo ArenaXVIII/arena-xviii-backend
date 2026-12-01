@@ -1,0 +1,13 @@
+@baseUrl = http://localhost:3000
+
+### CA-UC27-02 - UUID sem evento → esperado: 404 Not Found
+GET {{baseUrl}}/events/00000000-0000-4000-8000-000000000999
+Accept: application/json
+
+### CA-UC27-05 - Identificador nao UUID → esperado: 400 Bad Request
+GET {{baseUrl}}/events/abc
+Accept: application/json
+
+### CA-UC27-09 - Rota inexistente aninhada → esperado: 404 Not Found
+GET {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/inexistente
+Accept: application/json

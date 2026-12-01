@@ -7,6 +7,7 @@ set -u
 BASE="${BASE_URL:-http://localhost:3000}"
 DURABILITY=0
 UC26_READONLY=0
+UC27_READONLY=0
 pass=0
 fail=0
 
@@ -14,6 +15,8 @@ if [ "${1:-}" = "--durability" ]; then
   DURABILITY=1
 elif [ "${1:-}" = "--uc26-readonly" ]; then
   UC26_READONLY=1
+elif [ "${1:-}" = "--uc27-readonly" ]; then
+  UC27_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -136,6 +139,29 @@ POWERSHELL
   powershell.exe -NoProfile -EncodedCommand "$encoded"
 }
 
+uc27_checks() {
+  local unknown_status invalid_status legacy_status nested_status
+  unknown_status="$(status "$BASE/events/00000000-0000-4000-8000-000000000999")"
+  check 'UC27 UUID sem evento 404' '404' "$unknown_status"
+  invalid_status="$(status "$BASE/events/abc")"
+  check 'UC27 identificador nao UUID 400' '400' "$invalid_status"
+  legacy_status="$(status "$BASE/events/rota-inexistente-uc26")"
+  check 'UC27 antiga rota inexistente UC26 agora 400' '400' "$legacy_status"
+  nested_status="$(status "$BASE/events/00000000-0000-4000-8000-000000000999/inexistente")"
+  check 'UC27 rota aninhada inexistente 404' '404' "$nested_status"
+}
+
+if [ "$UC27_READONLY" -eq 1 ]; then
+  printf 'UC27 - VERIFICACAO SOMENTE LEITURA
+'
+  uc27_checks
+  printf '
+Resultado: %d ok, %d falha(s)
+' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
 if [ "$UC26_READONLY" -eq 1 ]; then
   printf 'UC26 - VERIFICACAO SOMENTE LEITURA\n'
   response_file="$(mktemp)" || exit 1
@@ -177,7 +203,8 @@ if [ "$UC26_READONLY" -eq 1 ]; then
   check 'pagina alem do fim sem itens' 'True' "$beyond_empty"
   check 'numero da pagina solicitada' '999999' "$beyond_page"
 
-  missing_status="$(status "$BASE/events/rota-inexistente-uc26")"
+  # CA-UC27-09: /events/rota-inexistente-uc26 agora e GET /events/:eventId (400).
+  missing_status="$(status "$BASE/events/00000000-0000-4000-8000-000000000999/inexistente")"
   check 'rota inexistente continua 404' '404' "$missing_status"
   printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
   [ "$fail" -eq 0 ]
@@ -195,6 +222,11 @@ smoke_status="$(status "$BASE/")"
 check 'GET /' '200' "$smoke_status"
 missing_status="$(status "$BASE/rota-inexistente-material-13")"
 check 'rota inexistente' '404' "$missing_status"
+
+printf '
+CASO DE USO - UC27 BUSCAR EVENTO (somente GET)
+'
+uc27_checks
 
 printf '\nMIGRATIONS\n'
 migration_output="$(powershell.exe -NoProfile -Command 'docker compose run --rm --no-deps api pnpm migration:show:prod; exit $LASTEXITCODE' 2>&1)"
