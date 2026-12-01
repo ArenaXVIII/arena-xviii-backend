@@ -6,6 +6,7 @@ import { AddRescheduleReasonToEvents1796428800000 } from './migrations/179642880
 import { AddCancellationReasonToEvents1796515200000 } from './migrations/1796515200000-add-cancellation-reason-to-events.js';
 import { CreateTicketsTable1796601600000 } from './migrations/1796601600000-create-tickets-table.js';
 import { CreateEventTasksTable1796688000000 } from './migrations/1796688000000-create-event-tasks-table.js';
+import { AddFinancialClosingToEvents1796774400000 } from './migrations/1796774400000-add-financial-closing-to-events.js';
 import { EventOrmEntity } from '../modules/events/persistence/event.orm-entity.js';
 import { TicketOrmEntity } from '../modules/events/persistence/ticket.orm-entity.js';
 import { TaskOrmEntity } from '../modules/events/persistence/task.orm-entity.js';
@@ -34,6 +35,7 @@ const dataSource = new DataSource({
         AddCancellationReasonToEvents1796515200000,
         CreateTicketsTable1796601600000,
         CreateEventTasksTable1796688000000,
+        AddFinancialClosingToEvents1796774400000,
       ],
   migrationsTableName: 'migrations',
   synchronize: false,

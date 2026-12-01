@@ -122,6 +122,9 @@ export class InMemoryEventsRepository implements IEventsRepository {
       event.salesDeadline,
       event.rescheduleReason,
       event.cancellationReason,
+      event.ticketRevenue,
+      event.expensesTotal,
+      event.financialResult,
     );
   }
 }

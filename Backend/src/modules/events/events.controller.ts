@@ -2,6 +2,8 @@ import {
   Controller,
   Body,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -38,6 +40,8 @@ import { toConfirmTicketResponse } from './mappers/confirm-ticket-response.mappe
 import { CreateTaskDto } from './dtos/create-task.dto.js';
 import { TaskIdParamsDto } from './dtos/task-id-params.dto.js';
 import { toTaskResponse } from './mappers/task-response.mapper.js';
+import { FinancialClosingDto } from './dtos/financial-closing.dto.js';
+import { toFinancialClosingResponse } from './mappers/financial-closing-response.mapper.js';
 
 @Controller('events')
 @UseFilters(EventsExceptionFilter)
@@ -159,6 +163,19 @@ export class EventsController {
       taskParams.taskId,
     );
     return toTaskResponse(response);
+  }
+
+  @Post(':eventId/financial-closing')
+  @HttpCode(HttpStatus.OK)
+  async closeFinancially(
+    @Param() params: EventIdParamsDto,
+    @Body() body: FinancialClosingDto,
+  ) {
+    const response = await this.eventsService.closeEventFinancially(
+      params.eventId,
+      body?.expensesTotal ?? null,
+    );
+    return toFinancialClosingResponse(response);
   }
 
   @Patch(':eventId/reschedule')

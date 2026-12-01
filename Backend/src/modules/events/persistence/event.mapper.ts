@@ -20,6 +20,9 @@ export class EventMapper {
     entity.salesDeadline = event.salesDeadline;
     entity.rescheduleReason = event.rescheduleReason;
     entity.cancellationReason = event.cancellationReason;
+    entity.ticketRevenue = event.ticketRevenue;
+    entity.expensesTotal = event.expensesTotal;
+    entity.financialResult = event.financialResult;
 
     return entity;
   }
@@ -41,6 +44,9 @@ export class EventMapper {
       entity.salesDeadline ?? null,
       entity.rescheduleReason ?? null,
       entity.cancellationReason ?? null,
+      entity.ticketRevenue ?? null,
+      entity.expensesTotal ?? null,
+      entity.financialResult ?? null,
     );
   }
 }

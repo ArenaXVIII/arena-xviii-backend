@@ -41,6 +41,10 @@ import {
   type ITasksRepository,
 } from '../repositories/tasks.repository.interface.js';
 import { TaskNotFoundException } from '../../../common/exceptions/task-not-found.exception.js';
+import { TicketStatus } from '../../../common/enum/ticket-status.enum.js';
+import { EventHasPendingTicketsException } from '../../../common/exceptions/event-has-pending-tickets.exception.js';
+import { EventFinancialDataIncompleteException } from '../../../common/exceptions/event-financial-data-incomplete.exception.js';
+import { FinancialClosingResponseDto } from '../dtos/financial-closing-response.dto.js';
 
 @Injectable()
 export class EventsService {
@@ -239,6 +243,67 @@ export class EventsService {
 
     task.complete();
     return this.toTaskResponse(await repository.save(task));
+  }
+
+  async closeEventFinancially(
+    eventId: string,
+    expensesTotal: number | null,
+  ): Promise<FinancialClosingResponseDto> {
+    const event = await this.eventsRepository.findEventById(eventId);
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundException();
+    }
+    event.assertFinancialClosingAllowed();
+
+    const tickets = await this.getTicketsRepository().listByEventId(eventId);
+    const pendingCount = tickets.filter(
+      (ticket) => ticket.getStatus() === TicketStatus.PENDING,
+    ).length;
+    if (pendingCount > 0) {
+      throw new EventHasPendingTicketsException(pendingCount);
+    }
+
+    let revenueInCents = 0;
+    for (const ticket of tickets) {
+      if (ticket.getStatus() !== TicketStatus.CONFIRMED) {
+        continue;
+      }
+
+      const amount = ticket.paymentAmount;
+      if (
+        amount === null ||
+        !Number.isFinite(amount) ||
+        amount < 0 ||
+        Math.abs(Math.round(amount * 100) - amount * 100) >= 1e-6
+      ) {
+        throw new EventFinancialDataIncompleteException();
+      }
+
+      revenueInCents += Math.round(amount * 100);
+      if (!Number.isSafeInteger(revenueInCents)) {
+        throw new EventFinancialDataIncompleteException();
+      }
+    }
+
+    event.closeFinancially(revenueInCents / 100, expensesTotal);
+    const savedEvent = await this.eventsRepository.save(event);
+    if (
+      savedEvent.ticketRevenue === null ||
+      savedEvent.expensesTotal === null ||
+      savedEvent.financialResult === null
+    ) {
+      throw new Error('Persisted financial closing data is incomplete.');
+    }
+
+    return new FinancialClosingResponseDto(
+      savedEvent.eventId,
+      savedEvent.getStatus(),
+      savedEvent.ticketRevenue,
+      savedEvent.expensesTotal,
+      savedEvent.financialResult,
+      savedEvent.getUpdatedAt(),
+      'Fechamento financeiro realizado com sucesso.',
+    );
   }
 
   async rescheduleEvent(

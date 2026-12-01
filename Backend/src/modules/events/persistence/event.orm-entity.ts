@@ -53,4 +53,13 @@ export class EventOrmEntity {
 
   @Column({ type: 'text', nullable: true, name: 'cancellationReason' })
   cancellationReason!: CancellationReason | null;
+
+  @Column({ type: 'double precision', nullable: true, name: 'ticketRevenue' })
+  ticketRevenue!: number | null;
+
+  @Column({ type: 'double precision', nullable: true, name: 'expensesTotal' })
+  expensesTotal!: number | null;
+
+  @Column({ type: 'double precision', nullable: true, name: 'financialResult' })
+  financialResult!: number | null;
 }

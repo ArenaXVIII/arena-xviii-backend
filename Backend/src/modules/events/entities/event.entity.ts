@@ -24,6 +24,9 @@ import { EventPlanningMissingFieldsException } from '../../../common/exceptions/
 import { EventPlanningNotAllowedException } from '../../../common/exceptions/event-planning-not-allowed.exception.js';
 import { EventRescheduleRequiresNewDateException } from '../../../common/exceptions/event-reschedule-requires-new-date.exception.js';
 import { EventTasksNotAllowedException } from '../../../common/exceptions/event-tasks-not-allowed.exception.js';
+import { EventFinancialClosingNotAllowedException } from '../../../common/exceptions/event-financial-closing-not-allowed.exception.js';
+import { EventFinancialClosingMissingFieldsException } from '../../../common/exceptions/event-financial-closing-missing-fields.exception.js';
+import { EventInvalidFinancialAmountException } from '../../../common/exceptions/event-invalid-financial-amount.exception.js';
 
 const RENAME_BLOCKED_STATUSES: ReadonlySet<EventStatus> = new Set([
   EventStatus.CANCELLED,
@@ -62,6 +65,9 @@ export class Event {
   private _salesDeadline: Date | null;
   private _rescheduleReason: RescheduleReason | null;
   private _cancellationReason: CancellationReason | null;
+  private _ticketRevenue: number | null;
+  private _expensesTotal: number | null;
+  private _financialResult: number | null;
 
   static create(name: string): Event {
     const normalizedName = name?.trim();
@@ -101,6 +107,9 @@ export class Event {
     salesDeadline: Date | null = null,
     rescheduleReason: RescheduleReason | null = null,
     cancellationReason: CancellationReason | null = null,
+    ticketRevenue: number | null = null,
+    expensesTotal: number | null = null,
+    financialResult: number | null = null,
   ) {
     this._name = name;
     this.status = status ?? EventStatus.PLANNING;
@@ -114,10 +123,25 @@ export class Event {
     this._salesDeadline = salesDeadline;
     this._rescheduleReason = rescheduleReason;
     this._cancellationReason = cancellationReason;
+    this._ticketRevenue = ticketRevenue;
+    this._expensesTotal = expensesTotal;
+    this._financialResult = financialResult;
   }
 
   get cancellationReason(): CancellationReason | null {
     return this._cancellationReason;
+  }
+
+  get ticketRevenue(): number | null {
+    return this._ticketRevenue;
+  }
+
+  get expensesTotal(): number | null {
+    return this._expensesTotal;
+  }
+
+  get financialResult(): number | null {
+    return this._financialResult;
   }
 
   get rescheduleReason(): RescheduleReason | null {
@@ -278,6 +302,40 @@ export class Event {
     if (this.status !== EventStatus.IN_ORGANIZATION) {
       throw new EventTasksNotAllowedException();
     }
+  }
+
+  public assertFinancialClosingAllowed(): void {
+    if (this.status !== EventStatus.HELD) {
+      throw new EventFinancialClosingNotAllowedException();
+    }
+  }
+
+  public closeFinancially(
+    ticketRevenue: number,
+    expensesTotal: number | null,
+  ): void {
+    this.assertFinancialClosingAllowed();
+
+    if (expensesTotal === null || expensesTotal === undefined) {
+      throw new EventFinancialClosingMissingFieldsException([
+        'expensesTotal',
+      ]);
+    }
+
+    if (
+      !Event.isValidMonetaryAmount(ticketRevenue) ||
+      !Event.isValidMonetaryAmount(expensesTotal)
+    ) {
+      throw new EventInvalidFinancialAmountException();
+    }
+
+    const resultInCents =
+      Math.round(ticketRevenue * 100) - Math.round(expensesTotal * 100);
+    this._ticketRevenue = ticketRevenue;
+    this._expensesTotal = expensesTotal;
+    this._financialResult = resultInCents / 100;
+    this.status = EventStatus.CLOSED;
+    this.updatedAt = new Date();
   }
 
   // Caso de uso: Remarcar Evento (UC08)

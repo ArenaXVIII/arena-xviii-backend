@@ -34,6 +34,11 @@ import { EventTasksNotAllowedException } from '../../common/exceptions/event-tas
 import { TaskDescriptionRequiredException } from '../../common/exceptions/task-description-required.exception.js';
 import { TaskNotFoundException } from '../../common/exceptions/task-not-found.exception.js';
 import { TaskAlreadyDoneException } from '../../common/exceptions/task-already-done.exception.js';
+import { EventFinancialClosingNotAllowedException } from '../../common/exceptions/event-financial-closing-not-allowed.exception.js';
+import { EventHasPendingTicketsException } from '../../common/exceptions/event-has-pending-tickets.exception.js';
+import { EventFinancialClosingMissingFieldsException } from '../../common/exceptions/event-financial-closing-missing-fields.exception.js';
+import { EventInvalidFinancialAmountException } from '../../common/exceptions/event-invalid-financial-amount.exception.js';
+import { EventFinancialDataIncompleteException } from '../../common/exceptions/event-financial-data-incomplete.exception.js';
 
 @Catch(
   EventNotFoundException,
@@ -65,6 +70,11 @@ import { TaskAlreadyDoneException } from '../../common/exceptions/task-already-d
   TaskDescriptionRequiredException,
   TaskNotFoundException,
   TaskAlreadyDoneException,
+  EventFinancialClosingNotAllowedException,
+  EventHasPendingTicketsException,
+  EventFinancialClosingMissingFieldsException,
+  EventInvalidFinancialAmountException,
+  EventFinancialDataIncompleteException,
 )
 export class EventsExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -97,10 +107,16 @@ export class EventsExceptionFilter implements ExceptionFilter {
       || exception instanceof TicketAlreadyConfirmedException
       || exception instanceof EventTasksNotAllowedException
       || exception instanceof TaskAlreadyDoneException
+      || exception instanceof EventFinancialClosingNotAllowedException
+      || exception instanceof EventHasPendingTicketsException
+      || exception instanceof EventFinancialDataIncompleteException
     ) {
       response.status(HttpStatus.CONFLICT).json({
         statusCode: HttpStatus.CONFLICT,
         message: exception.message,
+        ...(exception instanceof EventHasPendingTicketsException
+          ? { pendingCount: exception.pendingCount }
+          : {}),
       });
       return;
     }
@@ -127,11 +143,16 @@ export class EventsExceptionFilter implements ExceptionFilter {
       exception instanceof EventRescheduleRequiresNewDateException ||
       exception instanceof TicketParticipantMissingFieldsException
       || exception instanceof TaskDescriptionRequiredException
+      || exception instanceof EventInvalidFinancialAmountException
+      || exception instanceof EventFinancialClosingMissingFieldsException
     ) {
       response.status(HttpStatus.UNPROCESSABLE_ENTITY).json({
         statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
         message: exception.message,
         ...(exception instanceof TicketParticipantMissingFieldsException
+          ? { missingFields: exception.missingFields }
+          : {}),
+        ...(exception instanceof EventFinancialClosingMissingFieldsException
           ? { missingFields: exception.missingFields }
           : {}),
       });
