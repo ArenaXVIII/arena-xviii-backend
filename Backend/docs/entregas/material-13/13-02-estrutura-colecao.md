@@ -11,6 +11,8 @@ http-rest-client/
 │   ├── uc03-divulgar-evento/
 │   │   ├── events-controller.http
 │   │   └── test-scenarios.http
+│   ├── uc04-iniciar-vendas/
+│   │   └── test-scenarios.http
 │   ├── uc26-listar-eventos/
 │   │   ├── events-controller.http
 │   │   └── test-scenarios.http
@@ -28,6 +30,7 @@ http-rest-client/
     ├── 04-events-buscar-evento.http
     ├── 05-events-alterar-evento.http
     ├── 06-events-definir-planejamento.http
+    ├── 07-events-iniciar-vendas.http
     ├── README.md
     └── run-checks.sh
 ```

@@ -452,6 +452,20 @@ describe('Events PostgreSQL persistence', () => {
 
       stored.publish();
       expect(stored.getStatus()).toBe(EventStatus.PUBLISHED);
+
+      // UC04: iniciar vendas persiste in_organization
+      await repository.save(stored);
+      const published = await repository.findEventById(created.eventId);
+      published!.startSales();
+      await repository.save(published!);
+      const [afterSales] = await queryRunner.query(
+        'SELECT "status" FROM "events" WHERE "eventId" = $1',
+        [created.eventId],
+      );
+      expect(afterSales.status).toBe(EventStatus.IN_ORGANIZATION);
+      await expect(
+        repository.findPublishedEventById(created.eventId),
+      ).resolves.toBeNull();
     } finally {
       await queryRunner.rollbackTransaction();
       await queryRunner.release();

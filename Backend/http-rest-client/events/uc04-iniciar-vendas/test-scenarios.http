@@ -1,0 +1,36 @@
+@baseUrl = http://localhost:3000
+# ATENCAO: o ciclo completo GRAVA (cadastro, planejamento, divulgacao). So com autorizacao no banco de desenvolvimento.
+
+### Preparacao - criar evento → esperado: 201 Created
+# @name criarEvento
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{ "name": "UC04 - cenarios" }
+
+### CA-UC04-02 - Iniciar vendas em evento planning → esperado: 409 Conflict
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+
+### Preparacao - planejar (UC02) → esperado: 200 OK
+PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
+Content-Type: application/json
+
+{ "date": "2026-11-24T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+### Preparacao - divulgar (UC03) → esperado: 200 OK
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/publish
+
+### CA-UC04-01 - Iniciar vendas → esperado: 200 OK, status in_organization
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+
+### CA-UC04-02 - Repetir → esperado: 409 Conflict
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+
+### CA-UC04-06 - Evento em organizacao nao aparece na busca publica → esperado: 404 Not Found
+GET {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
+
+### CA-UC04-03 - Evento inexistente → esperado: 404 Not Found
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/start-sales
+
+### CA-UC04-04 - eventId nao UUID → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/abc/start-sales

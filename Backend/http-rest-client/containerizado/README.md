@@ -1,4 +1,4 @@
-# Verificacao HTTP containerizada - UC02, UC03, UC26, UC27 e UC28
+# Verificacao HTTP containerizada - UC02, UC03, UC04, UC26, UC27 e UC28
 
 ## Finalidade
 
@@ -28,7 +28,19 @@ docker compose ps
 | `04-events-buscar-evento.http` | Busca publica por identificador do UC27 (somente GET) |
 | `05-events-alterar-evento.http` | Erros da alteracao do UC28 (nao gravam) |
 | `06-events-definir-planejamento.http` | Erros da definicao de planejamento do UC02 (nao gravam) |
+| `07-events-iniciar-vendas.http` | Erros do inicio de vendas do UC04 (nao gravam) |
 | `run-checks.sh` | Assercoes automatizadas UC03/UC26/UC27/UC28 e durabilidade |
+
+### Verificacao do UC04
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc04-readonly
+```
+
+Envia `PATCH /events/:eventId/start-sales` para `eventId` nao UUID (`400`) e
+evento inexistente (`404`). No modo completo, tambem tenta iniciar vendas do evento
+criado pelo script, que esta `planned` e nao divulgado (`409`): nada e gravado. O
+script nao divulga eventos no banco de desenvolvimento.
 
 ### Verificacao do UC02
 

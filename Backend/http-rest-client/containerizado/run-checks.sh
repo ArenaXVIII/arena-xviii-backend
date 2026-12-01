@@ -10,6 +10,7 @@ UC26_READONLY=0
 UC27_READONLY=0
 UC28_READONLY=0
 UC02_READONLY=0
+UC04_READONLY=0
 pass=0
 fail=0
 
@@ -23,6 +24,8 @@ elif [ "${1:-}" = "--uc28-readonly" ]; then
   UC28_READONLY=1
 elif [ "${1:-}" = "--uc02-readonly" ]; then
   UC02_READONLY=1
+elif [ "${1:-}" = "--uc04-readonly" ]; then
+  UC04_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -187,6 +190,21 @@ uc02_readonly_checks() {
   check 'UC02 data invalida 400' '400' "$(put_status "$unknown" '{"date":"amanha"}')"
   check 'UC02 orcamento nao numerico 400' '400' "$(put_status "$unknown" '{"budget":"5000"}')"
 }
+
+# Checagens UC04 que nao gravam.
+uc04_readonly_checks() {
+  check 'UC04 eventId nao UUID 400' '400' "$(status "$BASE/events/abc/start-sales" -X PATCH)"
+  check 'UC04 evento inexistente 404' '404' \
+    "$(status "$BASE/events/00000000-0000-4000-8000-000000000999/start-sales" -X PATCH)"
+}
+
+if [ "$UC04_READONLY" -eq 1 ]; then
+  printf 'UC04 - VERIFICACAO SEM GRAVACAO\n'
+  uc04_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
 
 if [ "$UC02_READONLY" -eq 1 ]; then
   printf 'UC02 - VERIFICACAO SEM GRAVACAO\n'
@@ -431,6 +449,15 @@ if [ "$id_valid" = 'válido' ]; then
   check 'UC02 campos ausentes 422' '422' "$(put_status "$planning_url" '{"location":"Ginasio UTFPR"}')"
   check 'UC02 planejamento completo 200' '200' "$(put_status "$planning_url" "$UC02_VALID_PLANNING")"
   check 'UC02 evento ja planejado 409' '409' "$(put_status "$planning_url" "$UC02_VALID_PLANNING")"
+fi
+
+# UC04: o evento criado esta planned (nao divulgado), entao a transicao e recusada
+# e nada e gravado. O script nao divulga eventos no banco de desenvolvimento.
+printf '\nCASO DE USO - UC04 INICIAR VENDAS\n'
+uc04_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC04 evento nao divulgado 409' '409' \
+    "$(status "$BASE/events/$created_id/start-sales" -X PATCH)"
 fi
 
 printf '\nCASO DE USO - LISTAGEM UC26\n'
