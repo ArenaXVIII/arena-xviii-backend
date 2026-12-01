@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
+import { CancellationReason } from '../../../common/enum/cancellation-reason.enum.js';
+import { EventInvalidCancellationReasonException } from '../../../common/exceptions/event-invalid-cancellation-reason.exception.js';
+import { EventNotCancellableException } from '../../../common/exceptions/event-not-cancellable.exception.js';
 import { RescheduleReason } from '../../../common/enum/reschedule-reason.enum.js';
 import { EventInvalidRescheduleReasonException } from '../../../common/exceptions/event-invalid-reschedule-reason.exception.js';
 import { EventNotInOrganizationException } from '../../../common/exceptions/event-not-in-organization.exception.js';
@@ -53,6 +56,7 @@ export class Event {
   private _ticketPrice: number | null;
   private _salesDeadline: Date | null;
   private _rescheduleReason: RescheduleReason | null;
+  private _cancellationReason: CancellationReason | null;
 
   static create(name: string): Event {
     const normalizedName = name?.trim();
@@ -91,6 +95,7 @@ export class Event {
     ticketPrice: number | null = null,
     salesDeadline: Date | null = null,
     rescheduleReason: RescheduleReason | null = null,
+    cancellationReason: CancellationReason | null = null,
   ) {
     this._name = name;
     this.status = status ?? EventStatus.PLANNING;
@@ -103,6 +108,11 @@ export class Event {
     this._ticketPrice = ticketPrice;
     this._salesDeadline = salesDeadline;
     this._rescheduleReason = rescheduleReason;
+    this._cancellationReason = cancellationReason;
+  }
+
+  get cancellationReason(): CancellationReason | null {
+    return this._cancellationReason;
   }
 
   get rescheduleReason(): RescheduleReason | null {
@@ -210,6 +220,24 @@ export class Event {
     }
 
     this._name = normalizedName;
+    this.updatedAt = new Date();
+  }
+
+  // Caso de uso: Cancelar Evento (UC09). Cancelado e estado final (RN-UC09-03).
+  public cancel(reason: string | null): void {
+    // RN-UC09-01: somente Em Organizacao -> Cancelado
+    if (this.status !== EventStatus.IN_ORGANIZATION) {
+      throw new EventNotCancellableException();
+    }
+
+    // RN06 / RN-UC09-02: motivo obrigatorio entre os previstos
+    const validReasons: readonly string[] = Object.values(CancellationReason);
+    if (!reason || !validReasons.includes(reason)) {
+      throw new EventInvalidCancellationReasonException();
+    }
+
+    this._cancellationReason = reason as CancellationReason;
+    this.status = EventStatus.CANCELLED;
     this.updatedAt = new Date();
   }
 

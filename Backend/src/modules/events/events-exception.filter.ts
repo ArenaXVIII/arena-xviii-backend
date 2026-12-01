@@ -16,6 +16,8 @@ import { EventRescheduleRequiresNewDateException } from '../../common/exceptions
 import { EventInvalidSalesDeadlineException } from '../../common/exceptions/event-invalid-sales-deadline.exception.js';
 import { EventInvalidTicketPriceException } from '../../common/exceptions/event-invalid-ticket-price.exception.js';
 import { EventSalesMissingFieldsException } from '../../common/exceptions/event-sales-missing-fields.exception.js';
+import { EventInvalidCancellationReasonException } from '../../common/exceptions/event-invalid-cancellation-reason.exception.js';
+import { EventNotCancellableException } from '../../common/exceptions/event-not-cancellable.exception.js';
 import { EventInvalidRescheduleReasonException } from '../../common/exceptions/event-invalid-reschedule-reason.exception.js';
 import { EventNotInOrganizationException } from '../../common/exceptions/event-not-in-organization.exception.js';
 import { EventNotPublishedException } from '../../common/exceptions/event-not-published.exception.js';
@@ -33,6 +35,8 @@ import { EventPlanningIncompleteException } from '../../common/exceptions/event-
   EventNotPublishedException,
   EventNotInOrganizationException,
   EventInvalidRescheduleReasonException,
+  EventNotCancellableException,
+  EventInvalidCancellationReasonException,
   EventPlanningMissingFieldsException,
   EventSalesMissingFieldsException,
   EventInvalidBudgetException,
@@ -58,7 +62,8 @@ export class EventsExceptionFilter implements ExceptionFilter {
       exception instanceof EventNameChangeNotAllowedException ||
       exception instanceof EventPlanningNotAllowedException ||
       exception instanceof EventNotPublishedException ||
-      exception instanceof EventNotInOrganizationException
+      exception instanceof EventNotInOrganizationException ||
+      exception instanceof EventNotCancellableException
     ) {
       response.status(HttpStatus.CONFLICT).json({
         statusCode: HttpStatus.CONFLICT,
@@ -83,6 +88,7 @@ export class EventsExceptionFilter implements ExceptionFilter {
       exception instanceof EventNameRequiredException ||
       exception instanceof EventInvalidBudgetException ||
       exception instanceof EventInvalidRescheduleReasonException ||
+      exception instanceof EventInvalidCancellationReasonException ||
       exception instanceof EventInvalidTicketPriceException ||
       exception instanceof EventInvalidSalesDeadlineException ||
       exception instanceof EventRescheduleRequiresNewDateException

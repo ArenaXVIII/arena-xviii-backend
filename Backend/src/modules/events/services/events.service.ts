@@ -13,6 +13,7 @@ import {
   type EventPlanningData,
   type EventSalesData,
 } from '../entities/event.entity.js';
+import { CancelEventResponseDto } from '../dtos/cancel-event-response.dto.js';
 import { RescheduleEventResponseDto } from '../dtos/reschedule-event-response.dto.js';
 import { StartSalesResponseDto } from '../dtos/start-sales-response.dto.js';
 import { DefinePlanningResponseDto } from '../dtos/define-planning-response.dto.js';
@@ -74,6 +75,28 @@ export class EventsService {
       savedEvent.getStatus(),
       savedEvent.getUpdatedAt(),
       'Evento divulgado com sucesso.',
+    );
+  }
+
+  async cancelEvent(
+    eventId: string,
+    reason: string | null,
+  ): Promise<CancelEventResponseDto> {
+    const event = await this.eventsRepository.findEventById(eventId);
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundException();
+    }
+
+    event.cancel(reason);
+
+    const savedEvent = await this.eventsRepository.save(event);
+
+    return new CancelEventResponseDto(
+      savedEvent.eventId,
+      savedEvent.getStatus(),
+      savedEvent.cancellationReason!,
+      savedEvent.getUpdatedAt(),
+      'Evento cancelado com sucesso.',
     );
   }
 

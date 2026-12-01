@@ -6,6 +6,7 @@ import { EventStatus } from '../src/common/enum/event-status.enum.js';
 import { CreateEventsTable1794873600000 } from '../src/database/migrations/1794873600000-create-events-table.js';
 import { AddTicketSalesToEvents1796342400000 } from '../src/database/migrations/1796342400000-add-ticket-sales-to-events.js';
 import { AddRescheduleReasonToEvents1796428800000 } from '../src/database/migrations/1796428800000-add-reschedule-reason-to-events.js';
+import { AddCancellationReasonToEvents1796515200000 } from '../src/database/migrations/1796515200000-add-cancellation-reason-to-events.js';
 import { Event } from '../src/modules/events/entities/event.entity.js';
 import { EventListingDataInconsistencyException } from '../src/modules/events/exceptions/event-listing-data-inconsistency.exception.js';
 import { EventMapper } from '../src/modules/events/persistence/event.mapper.js';
@@ -64,6 +65,7 @@ describe('Events PostgreSQL persistence', () => {
         CreateEventsTable1794873600000,
         AddTicketSalesToEvents1796342400000,
         AddRescheduleReasonToEvents1796428800000,
+        AddCancellationReasonToEvents1796515200000,
       ],
       migrationsTableName: 'migrations',
       synchronize: false,
@@ -513,6 +515,66 @@ describe('Events PostgreSQL persistence', () => {
         ),
       ).rejects.toThrow();
       await queryRunner.query('ROLLBACK TO SAVEPOINT uc08_check');
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
+
+  it('UC09: cancelling persists cancelled and the reason; the column only accepts RN06 reasons', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const repository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const selling = new Event(
+        randomUUID(),
+        'UC09 selling',
+        EventStatus.IN_ORGANIZATION,
+        new Date('2099-06-01T18:00:00.000Z'),
+        'Ginásio UTFPR',
+        5000,
+        ['Diretoria'],
+        ['Futsal'],
+        new Date(),
+        new Date(),
+        null,
+        25,
+        new Date('2099-05-31T23:59:00.000Z'),
+      );
+      await repository.save(selling);
+
+      const loaded = await repository.findEventById(selling.eventId);
+      expect(loaded?.cancellationReason).toBeNull();
+      loaded!.cancel('supplier');
+      await repository.save(loaded!);
+
+      const [row] = await queryRunner.query(
+        'SELECT * FROM "events" WHERE "eventId" = $1',
+        [selling.eventId],
+      );
+      expect(row.status).toBe(EventStatus.CANCELLED);
+      expect(row.cancellationReason).toBe('supplier');
+      expect(EventMapper.toDomain(row as EventOrmEntity).ticketPrice).toBe(25);
+      await expect(
+        repository.findPublishedEventById(selling.eventId),
+      ).resolves.toBeNull();
+
+      await queryRunner.query('SAVEPOINT uc09_check');
+      await expect(
+        queryRunner.query(
+          'UPDATE "events" SET "cancellationReason" = $1 WHERE "eventId" = $2',
+          ['weather', selling.eventId],
+        ),
+      ).rejects.toThrow();
+      await queryRunner.query('ROLLBACK TO SAVEPOINT uc09_check');
     } finally {
       await queryRunner.rollbackTransaction();
       await queryRunner.release();
