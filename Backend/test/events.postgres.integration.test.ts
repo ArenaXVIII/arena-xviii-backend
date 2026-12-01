@@ -22,6 +22,9 @@ import { CreateEventTasksTable1796688000000 } from '../src/database/migrations/1
 import { Task } from '../src/modules/events/entities/task.entity.js';
 import { TaskOrmEntity } from '../src/modules/events/persistence/task.orm-entity.js';
 import { TypeOrmTasksRepository } from '../src/modules/events/persistence/typeorm-tasks.repository.js';
+import { AddFinancialClosingToEvents1796774400000 } from '../src/database/migrations/1796774400000-add-financial-closing-to-events.js';
+import { EventsService } from '../src/modules/events/services/events.service.js';
+import { EventHasPendingTicketsException } from '../src/common/exceptions/event-has-pending-tickets.exception.js';
 
 function requiredTestEnvironmentVariable(name: string): string {
   const value = process.env[name];
@@ -78,6 +81,7 @@ describe('Events PostgreSQL persistence', () => {
         AddCancellationReasonToEvents1796515200000,
         CreateTicketsTable1796601600000,
         CreateEventTasksTable1796688000000,
+        AddFinancialClosingToEvents1796774400000,
       ],
       migrationsTableName: 'migrations',
       synchronize: false,
@@ -798,6 +802,114 @@ describe('Events PostgreSQL persistence', () => {
       expect(stored?.getStatus()).toBe(TaskStatus.DONE);
       expect(stored?.eventId).toBe(event.eventId);
       expect(stored?.responsible).toBeNull();
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
+
+  it('UC11: persists closing totals and closed status inside the test transaction', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const eventRepository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const ticketRepository = new TypeOrmTicketsRepository(
+        queryRunner.manager.getRepository(TicketOrmEntity),
+      );
+      const now = new Date();
+      const event = new Event(
+        randomUUID(),
+        'UC11 financial closing',
+        EventStatus.HELD,
+        now,
+        'Ginasio UTFPR',
+        5000,
+        ['Diretoria'],
+        ['Futsal'],
+        now,
+        now,
+        null,
+        25,
+        now,
+      );
+      await eventRepository.save(event);
+
+      const ticket = Ticket.create(
+        event.eventId,
+        'Ana Pessoa',
+        'ana@example.com',
+      );
+      ticket.confirm(25);
+      await ticketRepository.save(ticket);
+
+      const service = new EventsService(eventRepository, ticketRepository);
+      const result = await service.closeEventFinancially(event.eventId, 5);
+      const stored = await eventRepository.findEventById(event.eventId);
+
+      expect(result.ticketRevenue).toBe(25);
+      expect(result.financialResult).toBe(20);
+      expect(stored?.getStatus()).toBe(EventStatus.CLOSED);
+      expect(stored?.ticketRevenue).toBe(25);
+      expect(stored?.expensesTotal).toBe(5);
+      expect(stored?.financialResult).toBe(20);
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
+
+  it('UC11: pending tickets prevent closure without persisting an event change', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const eventRepository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const ticketRepository = new TypeOrmTicketsRepository(
+        queryRunner.manager.getRepository(TicketOrmEntity),
+      );
+      const now = new Date();
+      const event = new Event(
+        randomUUID(),
+        'UC11 pending ticket',
+        EventStatus.HELD,
+        now,
+        'Ginasio UTFPR',
+        5000,
+        ['Diretoria'],
+        ['Futsal'],
+        now,
+        now,
+        null,
+        25,
+        now,
+      );
+      await eventRepository.save(event);
+      await ticketRepository.save(
+        Ticket.create(event.eventId, 'Ana Pessoa', 'ana@example.com'),
+      );
+
+      const service = new EventsService(eventRepository, ticketRepository);
+      await expect(
+        service.closeEventFinancially(event.eventId, 5),
+      ).rejects.toBeInstanceOf(EventHasPendingTicketsException);
+      const stored = await eventRepository.findEventById(event.eventId);
+      expect(stored?.getStatus()).toBe(EventStatus.HELD);
+      expect(stored?.financialResult).toBeNull();
     } finally {
       await queryRunner.rollbackTransaction();
       await queryRunner.release();
