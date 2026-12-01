@@ -4,7 +4,9 @@ import { CreateEventsTable1794873600000 } from './migrations/1794873600000-creat
 import { AddTicketSalesToEvents1796342400000 } from './migrations/1796342400000-add-ticket-sales-to-events.js';
 import { AddRescheduleReasonToEvents1796428800000 } from './migrations/1796428800000-add-reschedule-reason-to-events.js';
 import { AddCancellationReasonToEvents1796515200000 } from './migrations/1796515200000-add-cancellation-reason-to-events.js';
+import { CreateTicketsTable1796601600000 } from './migrations/1796601600000-create-tickets-table.js';
 import { EventOrmEntity } from '../modules/events/persistence/event.orm-entity.js';
+import { TicketOrmEntity } from '../modules/events/persistence/ticket.orm-entity.js';
 
 function requiredEnvironmentVariable(name: string): string {
   const value = process.env[name];
@@ -22,12 +24,13 @@ const dataSource = new DataSource({
   username: requiredEnvironmentVariable('DB_USERNAME'),
   password: requiredEnvironmentVariable('DB_PASSWORD'),
   database: requiredEnvironmentVariable('DB_NAME'),
-  entities: [EventOrmEntity],
+  entities: [EventOrmEntity, TicketOrmEntity],
   migrations: [
         CreateEventsTable1794873600000,
         AddTicketSalesToEvents1796342400000,
         AddRescheduleReasonToEvents1796428800000,
         AddCancellationReasonToEvents1796515200000,
+        CreateTicketsTable1796601600000,
       ],
   migrationsTableName: 'migrations',
   synchronize: false,

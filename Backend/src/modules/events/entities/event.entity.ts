@@ -8,6 +8,8 @@ import { EventInvalidRescheduleReasonException } from '../../../common/exception
 import { EventNotInOrganizationException } from '../../../common/exceptions/event-not-in-organization.exception.js';
 import { EventDateNotReachedException } from '../../../common/exceptions/event-date-not-reached.exception.js';
 import { EventNotReadyToBeHeldException } from '../../../common/exceptions/event-not-ready-to-be-held.exception.js';
+import { EventTicketRegistrationNotAllowedException } from '../../../common/exceptions/event-ticket-registration-not-allowed.exception.js';
+import { EventTicketSalesClosedException } from '../../../common/exceptions/event-ticket-sales-closed.exception.js';
 import { EventInvalidBudgetException } from '../../../common/exceptions/event-invalid-budget.exception.js';
 import { EventNameChangeNotAllowedException } from '../../../common/exceptions/event-name-change-not-allowed.exception.js';
 import { EventNameRequiredException } from '../../../common/exceptions/event-name-required.exception.js';
@@ -255,6 +257,20 @@ export class Event {
 
     this.status = EventStatus.HELD;
     this.updatedAt = new Date();
+  }
+
+  public assertTicketRegistrationAllowed(now: Date = new Date()): void {
+    if (
+      this.status !== EventStatus.IN_ORGANIZATION ||
+      this._ticketPrice === null ||
+      this._salesDeadline === null
+    ) {
+      throw new EventTicketRegistrationNotAllowedException();
+    }
+
+    if (now.getTime() > this._salesDeadline.getTime()) {
+      throw new EventTicketSalesClosedException();
+    }
   }
 
   // Caso de uso: Remarcar Evento (UC08)

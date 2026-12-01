@@ -25,6 +25,9 @@ import { EventNotPlannedException } from '../../common/exceptions/event-not-plan
 import { EventPlanningIncompleteException } from '../../common/exceptions/event-planning-incomplete.exception.js';
 import { EventDateNotReachedException } from '../../common/exceptions/event-date-not-reached.exception.js';
 import { EventNotReadyToBeHeldException } from '../../common/exceptions/event-not-ready-to-be-held.exception.js';
+import { EventTicketRegistrationNotAllowedException } from '../../common/exceptions/event-ticket-registration-not-allowed.exception.js';
+import { EventTicketSalesClosedException } from '../../common/exceptions/event-ticket-sales-closed.exception.js';
+import { TicketParticipantMissingFieldsException } from '../../common/exceptions/ticket-participant-missing-fields.exception.js';
 
 @Catch(
   EventNotFoundException,
@@ -47,6 +50,9 @@ import { EventNotReadyToBeHeldException } from '../../common/exceptions/event-no
   EventRescheduleRequiresNewDateException,
   EventDateNotReachedException,
   EventNotReadyToBeHeldException,
+  EventTicketRegistrationNotAllowedException,
+  EventTicketSalesClosedException,
+  TicketParticipantMissingFieldsException,
 )
 export class EventsExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -70,6 +76,8 @@ export class EventsExceptionFilter implements ExceptionFilter {
       exception instanceof EventNotCancellableException
       || exception instanceof EventDateNotReachedException
       || exception instanceof EventNotReadyToBeHeldException
+      || exception instanceof EventTicketRegistrationNotAllowedException
+      || exception instanceof EventTicketSalesClosedException
     ) {
       response.status(HttpStatus.CONFLICT).json({
         statusCode: HttpStatus.CONFLICT,
@@ -97,11 +105,15 @@ export class EventsExceptionFilter implements ExceptionFilter {
       exception instanceof EventInvalidCancellationReasonException ||
       exception instanceof EventInvalidTicketPriceException ||
       exception instanceof EventInvalidSalesDeadlineException ||
-      exception instanceof EventRescheduleRequiresNewDateException
+      exception instanceof EventRescheduleRequiresNewDateException ||
+      exception instanceof TicketParticipantMissingFieldsException
     ) {
       response.status(HttpStatus.UNPROCESSABLE_ENTITY).json({
         statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
         message: exception.message,
+        ...(exception instanceof TicketParticipantMissingFieldsException
+          ? { missingFields: exception.missingFields }
+          : {}),
       });
       return;
     }

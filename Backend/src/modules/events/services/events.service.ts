@@ -1,4 +1,9 @@
-import { Inject, Injectable, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Inject,
+  Injectable,
+  Optional,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
 import {
@@ -20,12 +25,21 @@ import { DefinePlanningResponseDto } from '../dtos/define-planning-response.dto.
 import { PublishEventResponseDto } from '../dtos/publish-event-response.dto.js';
 import { CreateEventResponseDto } from '../dtos/create-event-response.dto.js';
 import { RegisterEventHeldResponseDto } from '../dtos/register-event-held-response.dto.js';
+import { RegisterTicketResponseDto } from '../dtos/register-ticket-response.dto.js';
+import { Ticket } from '../entities/ticket.entity.js';
+import {
+  TICKETS_REPOSITORY,
+  type ITicketsRepository,
+} from '../repositories/tickets.repository.interface.js';
 
 @Injectable()
 export class EventsService {
   constructor(
     @Inject(EVENTS_REPOSITORY)
     private readonly eventsRepository: IEventsRepository,
+    @Optional()
+    @Inject(TICKETS_REPOSITORY)
+    private readonly ticketsRepository?: ITicketsRepository,
   ) {}
 
   async createEvent(name: string): Promise<CreateEventResponseDto> {
@@ -118,6 +132,31 @@ export class EventsService {
       savedEvent.getStatus(),
       savedEvent.getUpdatedAt(),
       'Realização do evento registrada com sucesso.',
+    );
+  }
+
+  async registerTicket(
+    eventId: string,
+    participant: { name: string | null; email: string | null },
+    now: Date = new Date(),
+  ): Promise<RegisterTicketResponseDto> {
+    const event = await this.eventsRepository.findEventById(eventId);
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundException();
+    }
+
+    event.assertTicketRegistrationAllowed(now);
+    const ticket = Ticket.create(eventId, participant.name, participant.email);
+    const savedTicket = await this.getTicketsRepository().save(ticket);
+
+    return new RegisterTicketResponseDto(
+      savedTicket.ticketId,
+      savedTicket.eventId,
+      savedTicket.name,
+      savedTicket.email,
+      savedTicket.getStatus(),
+      savedTicket.createdAt,
+      'Ingresso registrado com sucesso.',
     );
   }
 
@@ -217,5 +256,12 @@ export class EventsService {
       limit: query.limit ?? 20,
       ...(name ? { name } : {}),
     });
+  }
+
+  private getTicketsRepository(): ITicketsRepository {
+    if (!this.ticketsRepository) {
+      throw new Error('Ticket repository is not configured.');
+    }
+    return this.ticketsRepository;
   }
 }

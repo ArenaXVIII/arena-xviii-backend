@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Patch,
+  Post,
   Put,
   Query,
   UseFilters,
@@ -30,6 +31,8 @@ import { UpdateEventDto } from './dtos/update-event.dto.js';
 import { UpdateEventResponseDto } from './dtos/update-event-response.dto.js';
 import { toUpdateEventResponse } from './mappers/update-event-response.mapper.js';
 import { toRegisterEventHeldResponse } from './mappers/register-event-held-response.mapper.js';
+import { RegisterTicketDto } from './dtos/register-ticket.dto.js';
+import { toRegisterTicketResponse } from './mappers/register-ticket-response.mapper.js';
 
 @Controller('events')
 @UseFilters(EventsExceptionFilter)
@@ -97,6 +100,18 @@ export class EventsController {
       params.eventId,
     );
     return toRegisterEventHeldResponse(response);
+  }
+
+  @Post(':eventId/tickets')
+  async registerTicket(
+    @Param() params: EventIdParamsDto,
+    @Body() body: RegisterTicketDto,
+  ) {
+    const response = await this.eventsService.registerTicket(params.eventId, {
+      name: body?.name ?? null,
+      email: body?.email ?? null,
+    });
+    return toRegisterTicketResponse(response);
   }
 
   @Patch(':eventId/reschedule')

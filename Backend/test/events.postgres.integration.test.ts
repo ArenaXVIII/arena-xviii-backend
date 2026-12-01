@@ -7,11 +7,13 @@ import { CreateEventsTable1794873600000 } from '../src/database/migrations/17948
 import { AddTicketSalesToEvents1796342400000 } from '../src/database/migrations/1796342400000-add-ticket-sales-to-events.js';
 import { AddRescheduleReasonToEvents1796428800000 } from '../src/database/migrations/1796428800000-add-reschedule-reason-to-events.js';
 import { AddCancellationReasonToEvents1796515200000 } from '../src/database/migrations/1796515200000-add-cancellation-reason-to-events.js';
+import { CreateTicketsTable1796601600000 } from '../src/database/migrations/1796601600000-create-tickets-table.js';
 import { Event } from '../src/modules/events/entities/event.entity.js';
 import { EventListingDataInconsistencyException } from '../src/modules/events/exceptions/event-listing-data-inconsistency.exception.js';
 import { EventMapper } from '../src/modules/events/persistence/event.mapper.js';
 import { EventOrmEntity } from '../src/modules/events/persistence/event.orm-entity.js';
 import { TypeOrmEventsRepository } from '../src/modules/events/persistence/typeorm-events.repository.js';
+import { TicketOrmEntity } from '../src/modules/events/persistence/ticket.orm-entity.js';
 
 function requiredTestEnvironmentVariable(name: string): string {
   const value = process.env[name];
@@ -60,12 +62,13 @@ describe('Events PostgreSQL persistence', () => {
       username,
       password,
       database,
-      entities: [EventOrmEntity],
+      entities: [EventOrmEntity, TicketOrmEntity],
       migrations: [
         CreateEventsTable1794873600000,
         AddTicketSalesToEvents1796342400000,
         AddRescheduleReasonToEvents1796428800000,
         AddCancellationReasonToEvents1796515200000,
+        CreateTicketsTable1796601600000,
       ],
       migrationsTableName: 'migrations',
       synchronize: false,
