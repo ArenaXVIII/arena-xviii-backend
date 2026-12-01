@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { EventStatus } from '../src/common/enum/event-status.enum.js';
+import { TicketStatus } from '../src/common/enum/ticket-status.enum.js';
 import { CreateEventsTable1794873600000 } from '../src/database/migrations/1794873600000-create-events-table.js';
 import { AddTicketSalesToEvents1796342400000 } from '../src/database/migrations/1796342400000-add-ticket-sales-to-events.js';
 import { AddRescheduleReasonToEvents1796428800000 } from '../src/database/migrations/1796428800000-add-reschedule-reason-to-events.js';
@@ -14,6 +15,8 @@ import { EventMapper } from '../src/modules/events/persistence/event.mapper.js';
 import { EventOrmEntity } from '../src/modules/events/persistence/event.orm-entity.js';
 import { TypeOrmEventsRepository } from '../src/modules/events/persistence/typeorm-events.repository.js';
 import { TicketOrmEntity } from '../src/modules/events/persistence/ticket.orm-entity.js';
+import { Ticket } from '../src/modules/events/entities/ticket.entity.js';
+import { TypeOrmTicketsRepository } from '../src/modules/events/persistence/typeorm-tickets.repository.js';
 
 function requiredTestEnvironmentVariable(name: string): string {
   const value = process.env[name];
@@ -688,6 +691,58 @@ describe('Events PostgreSQL persistence', () => {
       expect(row.eventId).toBe(event.eventId);
       expect(row.status).toBe('pending');
       expect(row.paymentAmount).toBeNull();
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
+
+  it('UC06: confirms a pending ticket and persists status and payment amount', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const eventRepository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const ticketRepository = new TypeOrmTicketsRepository(
+        queryRunner.manager.getRepository(TicketOrmEntity),
+      );
+      const now = new Date();
+      const event = new Event(
+        randomUUID(),
+        'UC06 paid ticket',
+        EventStatus.IN_ORGANIZATION,
+        new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000),
+        'Ginásio UTFPR',
+        5000,
+        ['Diretoria'],
+        ['Futsal'],
+        now,
+        now,
+        null,
+        25,
+        new Date(now.getTime() + 24 * 60 * 60 * 1000),
+      );
+      await eventRepository.save(event);
+
+      const ticket = Ticket.create(
+        event.eventId,
+        'Ana Pessoa',
+        'ana@example.com',
+      );
+      await ticketRepository.save(ticket);
+      ticket.confirm(25);
+      await ticketRepository.save(ticket);
+
+      const stored = await ticketRepository.findById(ticket.ticketId);
+      expect(stored?.getStatus()).toBe(TicketStatus.CONFIRMED);
+      expect(stored?.paymentAmount).toBe(25);
     } finally {
       await queryRunner.rollbackTransaction();
       await queryRunner.release();
