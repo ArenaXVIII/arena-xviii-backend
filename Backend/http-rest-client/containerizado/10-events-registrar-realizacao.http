@@ -1,0 +1,9 @@
+@baseUrl = http://localhost:3000
+# Somente cenarios que NAO gravam.
+
+### CA-UC10-05 - eventId nao UUID -> esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/abc/held
+
+### CA-UC10-02 - Evento inexistente -> esperado: 404 Not Found
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/held
+

@@ -1,4 +1,4 @@
-# Verificacao HTTP containerizada - UC02, UC03, UC04, UC08, UC09, UC26, UC27 e UC28
+# Verificacao HTTP containerizada - UC02, UC03, UC04, UC08, UC09, UC10, UC26, UC27 e UC28
 
 ## Finalidade
 
@@ -15,6 +15,7 @@ Esta colecao verifica a API ARENA XVIII em execucao na porta publicada `3000`. O
   `AddCancellationReasonToEvents1796515200000` (UC09)
   (a segunda chegou com a revisao do UC04 em 2026-12-01; sem elas a checagem
   "nenhuma migration pendente" do modo completo falha).
+- UC10 nao adiciona migration: o status `held` ja existe no enum persistido.
 
 ```bash
 docker compose up -d --build api
@@ -35,6 +36,7 @@ docker compose ps
 | `07-events-iniciar-vendas.http` | Erros do inicio de vendas do UC04 (nao gravam) |
 | `08-events-remarcar-evento.http` | Erros da remarcacao do UC08 (nao gravam) |
 | `09-events-cancelar-evento.http` | Erros do cancelamento do UC09 (nao gravam) |
+| `10-events-registrar-realizacao.http` | Erros do registro da realizacao do UC10 (nao gravam) |
 | `run-checks.sh` | Assercoes automatizadas UC03/UC26/UC27/UC28 e durabilidade |
 
 ### Verificacao do UC09
@@ -46,6 +48,16 @@ bash http-rest-client/containerizado/run-checks.sh --uc09-readonly
 Envia `PATCH /events/:eventId/cancel` para `eventId` nao UUID (`400`), evento
 inexistente (`404`) e motivo nao string (`400`). No modo completo, tambem tenta
 cancelar o evento criado pelo script, que esta `planned` (`409`): nada e gravado.
+
+### Verificacao do UC10
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc10-readonly
+```
+
+Envia `PATCH /events/:eventId/held` para `eventId` nao UUID (`400`) e evento
+inexistente (`404`). No modo completo, tambem tenta registrar como realizado o
+evento criado pelo script, que esta `planned` (`409`): nada e gravado.
 
 ### Verificacao do UC08
 
