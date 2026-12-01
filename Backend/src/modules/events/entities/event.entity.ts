@@ -6,6 +6,8 @@ import { EventNotCancellableException } from '../../../common/exceptions/event-n
 import { RescheduleReason } from '../../../common/enum/reschedule-reason.enum.js';
 import { EventInvalidRescheduleReasonException } from '../../../common/exceptions/event-invalid-reschedule-reason.exception.js';
 import { EventNotInOrganizationException } from '../../../common/exceptions/event-not-in-organization.exception.js';
+import { EventDateNotReachedException } from '../../../common/exceptions/event-date-not-reached.exception.js';
+import { EventNotReadyToBeHeldException } from '../../../common/exceptions/event-not-ready-to-be-held.exception.js';
 import { EventInvalidBudgetException } from '../../../common/exceptions/event-invalid-budget.exception.js';
 import { EventNameChangeNotAllowedException } from '../../../common/exceptions/event-name-change-not-allowed.exception.js';
 import { EventNameRequiredException } from '../../../common/exceptions/event-name-required.exception.js';
@@ -238,6 +240,20 @@ export class Event {
 
     this._cancellationReason = reason as CancellationReason;
     this.status = EventStatus.CANCELLED;
+    this.updatedAt = new Date();
+  }
+
+  // Caso de uso: Registrar Realizacao do Evento (UC10).
+  public registerEventHeld(now: Date = new Date()): void {
+    if (this.status !== EventStatus.IN_ORGANIZATION) {
+      throw new EventNotReadyToBeHeldException();
+    }
+
+    if (this._date === null || now.getTime() < this._date.getTime()) {
+      throw new EventDateNotReachedException();
+    }
+
+    this.status = EventStatus.HELD;
     this.updatedAt = new Date();
   }
 

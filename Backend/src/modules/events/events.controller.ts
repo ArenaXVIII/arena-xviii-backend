@@ -29,6 +29,7 @@ import { toDefinePlanningResponse } from './mappers/define-planning-response.map
 import { UpdateEventDto } from './dtos/update-event.dto.js';
 import { UpdateEventResponseDto } from './dtos/update-event-response.dto.js';
 import { toUpdateEventResponse } from './mappers/update-event-response.mapper.js';
+import { toRegisterEventHeldResponse } from './mappers/register-event-held-response.mapper.js';
 
 @Controller('events')
 @UseFilters(EventsExceptionFilter)
@@ -88,6 +89,14 @@ export class EventsController {
       body?.reason ?? null,
     );
     return toCancelEventResponse(response);
+  }
+
+  @Patch(':eventId/held')
+  async registerHeld(@Param() params: EventIdParamsDto) {
+    const response = await this.eventsService.registerEventHeld(
+      params.eventId,
+    );
+    return toRegisterEventHeldResponse(response);
   }
 
   @Patch(':eventId/reschedule')

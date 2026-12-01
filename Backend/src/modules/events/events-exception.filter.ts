@@ -23,6 +23,8 @@ import { EventNotInOrganizationException } from '../../common/exceptions/event-n
 import { EventNotPublishedException } from '../../common/exceptions/event-not-published.exception.js';
 import { EventNotPlannedException } from '../../common/exceptions/event-not-planned.exception.js';
 import { EventPlanningIncompleteException } from '../../common/exceptions/event-planning-incomplete.exception.js';
+import { EventDateNotReachedException } from '../../common/exceptions/event-date-not-reached.exception.js';
+import { EventNotReadyToBeHeldException } from '../../common/exceptions/event-not-ready-to-be-held.exception.js';
 
 @Catch(
   EventNotFoundException,
@@ -43,6 +45,8 @@ import { EventPlanningIncompleteException } from '../../common/exceptions/event-
   EventInvalidTicketPriceException,
   EventInvalidSalesDeadlineException,
   EventRescheduleRequiresNewDateException,
+  EventDateNotReachedException,
+  EventNotReadyToBeHeldException,
 )
 export class EventsExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -64,6 +68,8 @@ export class EventsExceptionFilter implements ExceptionFilter {
       exception instanceof EventNotPublishedException ||
       exception instanceof EventNotInOrganizationException ||
       exception instanceof EventNotCancellableException
+      || exception instanceof EventDateNotReachedException
+      || exception instanceof EventNotReadyToBeHeldException
     ) {
       response.status(HttpStatus.CONFLICT).json({
         statusCode: HttpStatus.CONFLICT,

@@ -19,6 +19,7 @@ import { StartSalesResponseDto } from '../dtos/start-sales-response.dto.js';
 import { DefinePlanningResponseDto } from '../dtos/define-planning-response.dto.js';
 import { PublishEventResponseDto } from '../dtos/publish-event-response.dto.js';
 import { CreateEventResponseDto } from '../dtos/create-event-response.dto.js';
+import { RegisterEventHeldResponseDto } from '../dtos/register-event-held-response.dto.js';
 
 @Injectable()
 export class EventsService {
@@ -97,6 +98,26 @@ export class EventsService {
       savedEvent.cancellationReason!,
       savedEvent.getUpdatedAt(),
       'Evento cancelado com sucesso.',
+    );
+  }
+
+  async registerEventHeld(
+    eventId: string,
+  ): Promise<RegisterEventHeldResponseDto> {
+    const event = await this.eventsRepository.findEventById(eventId);
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundException();
+    }
+
+    event.registerEventHeld();
+
+    const savedEvent = await this.eventsRepository.save(event);
+
+    return new RegisterEventHeldResponseDto(
+      savedEvent.eventId,
+      savedEvent.getStatus(),
+      savedEvent.getUpdatedAt(),
+      'Realização do evento registrada com sucesso.',
     );
   }
 
