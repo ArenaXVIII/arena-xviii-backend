@@ -1,0 +1,14 @@
+@baseUrl = http://localhost:3000
+@eventId = 00000000-0000-4000-8000-000000000027
+
+### CA-UC27-01 - Buscar evento divulgado → esperado: 200 OK (requer evento published com esse eventId)
+GET {{baseUrl}}/events/{{eventId}}
+Accept: application/json
+
+### CA-UC27-02 - UUID sem evento → esperado: 404 Not Found
+GET {{baseUrl}}/events/00000000-0000-4000-8000-000000000999
+Accept: application/json
+
+### CA-UC27-05 - Identificador nao UUID → esperado: 400 Bad Request
+GET {{baseUrl}}/events/abc
+Accept: application/json

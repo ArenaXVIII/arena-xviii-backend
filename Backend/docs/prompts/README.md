@@ -27,8 +27,8 @@ Cada pasta segue o padrão `uc<NN>-<operacao>-<entidade>`, o mesmo de `docs/plan
 | Pasta | Caso de uso | Prompt | Apoio | Situação |
 |---|---|---|---|---|
 | [uc26-listar-eventos](./casos-de-uso/uc26-listar-eventos/) | UC26 — Listar Eventos | `uc-listar.md` | — | Executado (resumo `uc-listar-resumo-da-execucao-uc26.md`; o resumo UC13 é o exemplo do curso) |
-| [uc27-buscar-evento](./casos-de-uso/uc27-buscar-evento/) | UC27 — Buscar Evento por Identificador (código proposto) | `uc-buscar.md` | `uc-buscar-por-que-este-metodo.md` (módulo 0) | A executar |
-| [uc28-alterar-evento](./casos-de-uso/uc28-alterar-evento/) | UC28 — Alterar Evento (código proposto) | `uc-alterar.md` | `uc-alterar-cobertura-real.md` (módulo 1) | A executar, depois do UC27 |
+| [uc27-buscar-evento](./casos-de-uso/uc27-buscar-evento/) | UC27 — Buscar Evento por Identificador (código proposto) | `uc-buscar.md` | `uc-buscar-por-que-este-metodo.md` (módulo 0) | Executado (resumo `uc-buscar-resumo-da-execucao-uc27.md`) |
+| [uc28-alterar-evento](./casos-de-uso/uc28-alterar-evento/) | UC28 — Alterar Evento (código proposto) | `uc-alterar.md` | `uc-alterar-cobertura-real.md` (módulo 1) | Executado (resumo `uc-alterar-resumo-da-execucao-uc28.md`) |
 
 Os códigos UC27 e UC28 são propostas: cada prompt pede a confirmação na primeira pergunta. Se o código mudar, renomeie a pasta.
 

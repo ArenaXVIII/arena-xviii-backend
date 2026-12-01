@@ -1,0 +1,33 @@
+@baseUrl = http://localhost:3000
+
+### CA-UC27-01/08 - Evento published → esperado: 200 OK com eventId, name, status, date, location
+# Requer um evento published no banco. O banco de desenvolvimento nao tem nenhum
+# (o UC02 ainda nao esta implementado); a prova fica em test/events-get.e2e-spec.ts.
+GET {{baseUrl}}/events/00000000-0000-4000-8000-000000000027
+Accept: application/json
+
+### CA-UC27-02 - UUID inexistente → esperado: 404 Not Found {"statusCode":404,"message":"Event not found."}
+GET {{baseUrl}}/events/00000000-0000-4000-8000-000000000999
+Accept: application/json
+
+### CA-UC27-03/04 - Evento excluido ou nao published → esperado: 404 Not Found (mesmo corpo)
+# Requer fixture preparada; coberto por test/events-get.e2e-spec.ts e pelo teste PostgreSQL.
+# Ex.: o eventId devolvido por POST /events (estado planning) tambem responde 404.
+GET {{baseUrl}}/events/00000000-0000-4000-8000-000000000998
+Accept: application/json
+
+### CA-UC27-05 - Identificador nao UUID → esperado: 400 Bad Request
+GET {{baseUrl}}/events/abc
+Accept: application/json
+
+### CA-UC27-09 - Antiga rota inexistente do UC26 → esperado: 400 Bad Request (nao e UUID)
+GET {{baseUrl}}/events/rota-inexistente-uc26
+Accept: application/json
+
+### CA-UC27-09 - Rota inexistente aninhada → esperado: 404 Not Found
+GET {{baseUrl}}/events/00000000-0000-4000-8000-000000000027/inexistente
+Accept: application/json
+
+### FE-UC27-02/03 - Falha de leitura ou dado inconsistente → esperado: 500
+# Requer falha de persistencia ou evento published com date/location nulo.
+# Coberto por test/events-get.http-spec.ts e test/events-get.e2e-spec.ts.

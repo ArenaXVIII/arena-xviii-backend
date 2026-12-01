@@ -1,0 +1,13 @@
+@baseUrl = http://localhost:3000
+# Sucesso altera permanentemente o estado do evento. Use somente evento em
+# in_organization cuja data ja foi alcancada e cuja operacao foi autorizada.
+# Defina eventId no ambiente do REST Client para executar o caso de sucesso.
+
+### CA-UC10-05 - eventId nao UUID -> esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/abc/held
+
+### CA-UC10-02 - Evento inexistente -> esperado: 404 Not Found
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/held
+
+### CA-UC10-01 - Registrar realizacao -> esperado: 200 OK, status held
+PATCH {{baseUrl}}/events/{{eventId}}/held

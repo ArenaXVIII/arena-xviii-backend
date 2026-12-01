@@ -1,0 +1,67 @@
+@baseUrl = http://localhost:3000
+# ATENCAO: os cenarios de sucesso GRAVAM. Contra o banco de desenvolvimento, so com autorizacao.
+
+### Preparacao - criar evento (planning) → esperado: 201 Created
+# @name criarEvento
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{ "name": "UC28 - cenarios" }
+
+### CA-UC28-01/04 - Alterar nome ignorando atributos nao alteraveis → esperado: 200 OK, status/date/location inalterados
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
+Content-Type: application/json
+
+{ "name": "UC28 - alterado", "status": "closed", "location": "Outro" }
+
+### CA-UC28-03 (FA-UC28-01) - Mesmo nome → esperado: 200 OK, updatedAt inalterado
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
+Content-Type: application/json
+
+{ "name": "UC28 - alterado" }
+
+### CA-UC28-07 (FE-UC28-04) - Nome so com espacos → esperado: 422 Unprocessable Entity
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
+Content-Type: application/json
+
+{ "name": "   " }
+
+### CA-UC28-07 (FE-UC28-03) - Nome ausente → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
+Content-Type: application/json
+
+{}
+
+### CA-UC28-07 (FE-UC28-03) - Nome vazio → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
+Content-Type: application/json
+
+{ "name": "" }
+
+### CA-UC28-07 (FE-UC28-03) - Nome nao string → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
+Content-Type: application/json
+
+{ "name": 123 }
+
+### CA-UC28-05 (FE-UC28-01) - eventId nao UUID → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/abc
+Content-Type: application/json
+
+{ "name": "UC28" }
+
+### CA-UC28-06 (FE-UC28-02) - Evento inexistente → esperado: 404 Not Found
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999
+Content-Type: application/json
+
+{ "name": "UC28" }
+
+### CA-UC28-08 (FE-UC28-05) - Evento cancelled/closed → esperado: 409 Conflict
+# Requer fixture em cancelled/closed (nenhum UC implementado leva a esses estados).
+# Coberto por test/events-update.e2e-spec.ts.
+
+### CA-UC28-12 - Rota inexistente aninhada → esperado: 404 Not Found
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/inexistente
+Content-Type: application/json
+
+{ "name": "UC28" }

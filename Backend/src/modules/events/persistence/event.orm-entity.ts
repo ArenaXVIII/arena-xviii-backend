@@ -1,5 +1,7 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
+import { CancellationReason } from '../../../common/enum/cancellation-reason.enum.js';
+import { RescheduleReason } from '../../../common/enum/reschedule-reason.enum.js';
 
 @Entity({ name: 'events' })
 export class EventOrmEntity {
@@ -39,4 +41,25 @@ export class EventOrmEntity {
 
   @Column({ type: 'timestamptz', nullable: true, name: 'deletedAt' })
   deletedAt!: Date | null;
+
+  @Column({ type: 'double precision', nullable: true, name: 'ticketPrice' })
+  ticketPrice!: number | null;
+
+  @Column({ type: 'timestamptz', nullable: true, name: 'salesDeadline' })
+  salesDeadline!: Date | null;
+
+  @Column({ type: 'text', nullable: true, name: 'rescheduleReason' })
+  rescheduleReason!: RescheduleReason | null;
+
+  @Column({ type: 'text', nullable: true, name: 'cancellationReason' })
+  cancellationReason!: CancellationReason | null;
+
+  @Column({ type: 'double precision', nullable: true, name: 'ticketRevenue' })
+  ticketRevenue!: number | null;
+
+  @Column({ type: 'double precision', nullable: true, name: 'expensesTotal' })
+  expensesTotal!: number | null;
+
+  @Column({ type: 'double precision', nullable: true, name: 'financialResult' })
+  financialResult!: number | null;
 }

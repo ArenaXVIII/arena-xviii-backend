@@ -16,6 +16,13 @@ export class EventMapper {
     entity.createdAt = event.createdAt;
     entity.updatedAt = event.getUpdatedAt();
     entity.deletedAt = event.deletedAt;
+    entity.ticketPrice = event.ticketPrice;
+    entity.salesDeadline = event.salesDeadline;
+    entity.rescheduleReason = event.rescheduleReason;
+    entity.cancellationReason = event.cancellationReason;
+    entity.ticketRevenue = event.ticketRevenue;
+    entity.expensesTotal = event.expensesTotal;
+    entity.financialResult = event.financialResult;
 
     return entity;
   }
@@ -33,6 +40,13 @@ export class EventMapper {
       entity.createdAt,
       entity.updatedAt,
       entity.deletedAt,
+      entity.ticketPrice ?? null,
+      entity.salesDeadline ?? null,
+      entity.rescheduleReason ?? null,
+      entity.cancellationReason ?? null,
+      entity.ticketRevenue ?? null,
+      entity.expensesTotal ?? null,
+      entity.financialResult ?? null,
     );
   }
 }

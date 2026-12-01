@@ -62,11 +62,13 @@ describe('InMemoryEventsRepository listing', () => {
       limit: 20,
     });
 
-    expect(result.total).toBe(3);
+    // Decisao de 2026-12-01: in_organization tambem e publico (vendas abertas).
+    expect(result.total).toBe(4);
     expect(result.items.map(({ eventId }) => eventId)).toEqual([
       past.eventId,
       tiedFirst.eventId,
       tiedSecond.eventId,
+      inOrganization.eventId,
     ]);
   });
 

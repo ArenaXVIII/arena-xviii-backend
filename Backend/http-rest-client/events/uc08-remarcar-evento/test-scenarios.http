@@ -1,0 +1,66 @@
+@baseUrl = http://localhost:3000
+# ATENCAO: o ciclo completo GRAVA (cadastro, planejamento, divulgacao, vendas, remarcacao). So com autorizacao no banco de desenvolvimento.
+
+### Preparacao - criar evento → esperado: 201 Created
+# @name criarEvento
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{ "name": "UC08 - cenarios" }
+
+### Preparacao - planejar (UC02) → esperado: 200 OK
+PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
+Content-Type: application/json
+
+{ "date": "2099-06-01T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+### Preparacao - divulgar (UC03) → esperado: 200 OK
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/publish
+
+### CA-UC08-02 - Remarcar evento divulgado (ainda sem vendas) → esperado: 409 Conflict
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/reschedule
+Content-Type: application/json
+
+{ "reason": "weather" }
+
+### Preparacao - iniciar vendas (UC04) → esperado: 200 OK
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": 25, "salesDeadline": "2099-05-31T23:59:00.000Z" }
+
+### CA-UC08-03 - Motivo fora de clima/local → esperado: 422
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/reschedule
+Content-Type: application/json
+
+{ "reason": "falta de verba" }
+
+### CA-UC08-01 - Remarcar por clima → esperado: 200 OK, status rescheduled
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/reschedule
+Content-Type: application/json
+
+{ "reason": "weather" }
+
+### CA-UC08-07 - UC02 com a mesma data → esperado: 422
+PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
+Content-Type: application/json
+
+{ "date": "2099-06-01T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+### CA-UC08-07 - UC02 com data nova → esperado: 200 OK, status planned
+PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
+Content-Type: application/json
+
+{ "date": "2099-07-01T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+### CA-UC08-04 - Evento inexistente → esperado: 404 Not Found
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/reschedule
+Content-Type: application/json
+
+{ "reason": "weather" }
+
+### CA-UC08-05 - eventId nao UUID → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/abc/reschedule
+Content-Type: application/json
+
+{ "reason": "weather" }

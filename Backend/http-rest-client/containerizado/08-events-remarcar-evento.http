@@ -1,0 +1,20 @@
+@baseUrl = http://localhost:3000
+# Somente cenarios que NAO gravam.
+
+### CA-UC08-05 - eventId nao UUID → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/abc/reschedule
+Content-Type: application/json
+
+{ "reason": "weather" }
+
+### CA-UC08-04 - Evento inexistente → esperado: 404 Not Found
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/reschedule
+Content-Type: application/json
+
+{ "reason": "weather" }
+
+### CA-UC08-05 - Motivo nao string → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/reschedule
+Content-Type: application/json
+
+{ "reason": 1 }

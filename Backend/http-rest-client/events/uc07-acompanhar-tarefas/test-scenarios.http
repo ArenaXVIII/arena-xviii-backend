@@ -1,0 +1,15 @@
+@baseUrl = http://localhost:3000
+# Sucesso requer um eventId no estado in_organization.
+
+### CA-UC07-01 - Criar tarefa pendente -> esperado: 201 Created
+# @name criarTarefa
+POST {{baseUrl}}/events/{{eventId}}/tasks
+Content-Type: application/json
+
+{ "description": "Reservar ginasio", "responsible": "Ana" }
+
+### CA-UC07-05 - Listar tarefas do evento -> esperado: 200 OK
+GET {{baseUrl}}/events/{{eventId}}/tasks
+
+### CA-UC07-06 - Concluir a tarefa criada -> esperado: 200 OK, status done
+PATCH {{baseUrl}}/events/{{eventId}}/tasks/{{criarTarefa.response.body.taskId}}/done

@@ -119,10 +119,18 @@ describe('List Events API (e2e)', () => {
               date: tieSecond.date?.toISOString(),
               location: tieSecond.location,
             },
+            // Decisao de 2026-12-01: in_organization tambem e publico.
+            {
+              eventId: '00000000-0000-4000-8000-000000000006',
+              name: tieSecond.name,
+              status: EventStatus.IN_ORGANIZATION,
+              date: tieSecond.date?.toISOString(),
+              location: tieSecond.location,
+            },
           ],
           page: 1,
           limit: 20,
-          total: 3,
+          total: 4,
         });
       });
   });

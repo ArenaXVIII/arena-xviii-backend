@@ -1,0 +1,8 @@
+@baseUrl = http://localhost:3000
+# Somente cenarios que nao confirmam um ingresso real.
+
+### CA-UC06-06 - eventId nao UUID -> esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/abc/tickets/not-a-uuid/confirm
+
+### CA-UC06-03 - Ingresso inexistente -> esperado: 404 Not Found
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000005/tickets/00000000-0000-4000-8000-000000000099/confirm

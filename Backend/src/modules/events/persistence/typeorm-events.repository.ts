@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, SelectQueryBuilder } from 'typeorm';
-import { EventStatus } from '../../../common/enum/event-status.enum.js';
+import { In, IsNull, Repository, SelectQueryBuilder } from 'typeorm';
+import { PUBLIC_EVENT_STATUSES } from '../../../common/enum/event-status.enum.js';
 import { Event } from '../entities/event.entity.js';
 import { EventListingDataInconsistencyException } from '../exceptions/event-listing-data-inconsistency.exception.js';
 import type {
@@ -59,12 +59,25 @@ export class TypeOrmEventsRepository implements IEventsRepository {
     };
   }
 
+  async findPublishedEventById(eventId: string): Promise<Event | null> {
+    const entity = await this.ormRepository.findOne({
+      where: {
+        eventId,
+        status: In([...PUBLIC_EVENT_STATUSES]),
+        deletedAt: IsNull(),
+      },
+    });
+    return entity ? EventMapper.toDomain(entity) : null;
+  }
+
   private createPublishedEventsQuery(
     query: EventListingQuery,
   ): SelectQueryBuilder<EventOrmEntity> {
     const filteredQuery = this.ormRepository
       .createQueryBuilder('event')
-      .where('event.status = :status', { status: EventStatus.PUBLISHED })
+      .where('event.status IN (:...statuses)', {
+        statuses: [...PUBLIC_EVENT_STATUSES],
+      })
       .andWhere('event.deletedAt IS NULL');
     const name = query.name?.trim();
 

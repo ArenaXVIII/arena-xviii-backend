@@ -7,6 +7,17 @@ set -u
 BASE="${BASE_URL:-http://localhost:3000}"
 DURABILITY=0
 UC26_READONLY=0
+UC27_READONLY=0
+UC28_READONLY=0
+UC02_READONLY=0
+UC04_READONLY=0
+UC08_READONLY=0
+UC09_READONLY=0
+UC10_READONLY=0
+UC05_READONLY=0
+UC06_READONLY=0
+UC07_READONLY=0
+UC11_READONLY=0
 pass=0
 fail=0
 
@@ -14,6 +25,28 @@ if [ "${1:-}" = "--durability" ]; then
   DURABILITY=1
 elif [ "${1:-}" = "--uc26-readonly" ]; then
   UC26_READONLY=1
+elif [ "${1:-}" = "--uc27-readonly" ]; then
+  UC27_READONLY=1
+elif [ "${1:-}" = "--uc28-readonly" ]; then
+  UC28_READONLY=1
+elif [ "${1:-}" = "--uc02-readonly" ]; then
+  UC02_READONLY=1
+elif [ "${1:-}" = "--uc04-readonly" ]; then
+  UC04_READONLY=1
+elif [ "${1:-}" = "--uc08-readonly" ]; then
+  UC08_READONLY=1
+elif [ "${1:-}" = "--uc09-readonly" ]; then
+  UC09_READONLY=1
+elif [ "${1:-}" = "--uc10-readonly" ]; then
+  UC10_READONLY=1
+elif [ "${1:-}" = "--uc05-readonly" ]; then
+  UC05_READONLY=1
+elif [ "${1:-}" = "--uc06-readonly" ]; then
+  UC06_READONLY=1
+elif [ "${1:-}" = "--uc07-readonly" ]; then
+  UC07_READONLY=1
+elif [ "${1:-}" = "--uc11-readonly" ]; then
+  UC11_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -67,7 +100,7 @@ try {
       [ref]$date
     )
     if ($itemKeys -ne "date,eventId,location,name,status" -or
-        $item.status -ne "published" -or
+        $item.status -notin @("published", "in_organization") -or
         [string]::IsNullOrWhiteSpace([string]$item.eventId) -or
         [string]::IsNullOrWhiteSpace([string]$item.name) -or
         [string]::IsNullOrWhiteSpace([string]$item.location) -or
@@ -136,6 +169,215 @@ POWERSHELL
   powershell.exe -NoProfile -EncodedCommand "$encoded"
 }
 
+uc27_checks() {
+  local unknown_status invalid_status legacy_status nested_status
+  unknown_status="$(status "$BASE/events/00000000-0000-4000-8000-000000000999")"
+  check 'UC27 UUID sem evento 404' '404' "$unknown_status"
+  invalid_status="$(status "$BASE/events/abc")"
+  check 'UC27 identificador nao UUID 400' '400' "$invalid_status"
+  legacy_status="$(status "$BASE/events/rota-inexistente-uc26")"
+  check 'UC27 antiga rota inexistente UC26 agora 400' '400' "$legacy_status"
+  nested_status="$(status "$BASE/events/00000000-0000-4000-8000-000000000999/inexistente")"
+  check 'UC27 rota aninhada inexistente 404' '404' "$nested_status"
+}
+
+patch_status() {
+  curl --silent --show-error --max-time 10 -o /dev/null -w '%{http_code}' \
+    -X PATCH -H 'Content-Type: application/json' -d "$2" "$1"
+}
+
+# Checagens UC28 que nao gravam: todas falham antes de chegar ao save.
+uc28_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999"
+  check 'UC28 eventId nao UUID 400' '400' "$(patch_status "$BASE/events/abc" '{"name":"UC28"}')"
+  check 'UC28 evento inexistente 404' '404' "$(patch_status "$unknown" '{"name":"UC28"}')"
+  check 'UC28 nome ausente 400' '400' "$(patch_status "$unknown" '{}')"
+  check 'UC28 nome vazio 400' '400' "$(patch_status "$unknown" '{"name":""}')"
+  check 'UC28 nome nao string 400' '400' "$(patch_status "$unknown" '{"name":123}')"
+}
+
+put_status() {
+  curl --silent --show-error --max-time 10 -o /dev/null -w '%{http_code}' \
+    -X PUT -H 'Content-Type: application/json' -d "$2" "$1"
+}
+
+post_status() {
+  curl --silent --show-error --max-time 10 -o /dev/null -w '%{http_code}' \
+    -X POST -H 'Content-Type: application/json' -d "$2" "$1"
+}
+
+UC02_VALID_PLANNING='{"date":"2026-11-24T18:00:00.000Z","location":"Ginasio UTFPR","budget":5000,"responsibles":["Diretoria"],"activities":["Futsal"]}'
+
+# Checagens UC02 que nao gravam: todas falham antes de chegar ao save.
+uc02_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/planning"
+  check 'UC02 eventId nao UUID 400' '400' "$(put_status "$BASE/events/abc/planning" '{}')"
+  check 'UC02 evento inexistente 404' '404' "$(put_status "$unknown" "$UC02_VALID_PLANNING")"
+  check 'UC02 data invalida 400' '400' "$(put_status "$unknown" '{"date":"amanha"}')"
+  check 'UC02 orcamento nao numerico 400' '400' "$(put_status "$unknown" '{"budget":"5000"}')"
+}
+
+# Checagens UC04 que nao gravam.
+UC04_VALID_SALES='{"ticketPrice":25,"salesDeadline":"2099-05-31T23:59:00.000Z"}'
+
+uc04_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/start-sales"
+  check 'UC04 eventId nao UUID 400' '400' "$(patch_status "$BASE/events/abc/start-sales" "$UC04_VALID_SALES")"
+  check 'UC04 evento inexistente 404' '404' "$(patch_status "$unknown" "$UC04_VALID_SALES")"
+  check 'UC04 preco nao numerico 400' '400' "$(patch_status "$unknown" '{"ticketPrice":"25"}')"
+  check 'UC04 prazo invalido 400' '400' "$(patch_status "$unknown" '{"salesDeadline":"amanha"}')"
+}
+
+# Checagens UC08 que nao gravam.
+uc08_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/reschedule"
+  check 'UC08 eventId nao UUID 400' '400' "$(patch_status "$BASE/events/abc/reschedule" '{"reason":"weather"}')"
+  check 'UC08 evento inexistente 404' '404' "$(patch_status "$unknown" '{"reason":"weather"}')"
+  check 'UC08 motivo nao string 400' '400' "$(patch_status "$unknown" '{"reason":1}')"
+}
+
+# Checagens UC09 que nao gravam.
+uc09_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/cancel"
+  check 'UC09 eventId nao UUID 400' '400' "$(patch_status "$BASE/events/abc/cancel" '{"reason":"budget"}')"
+  check 'UC09 evento inexistente 404' '404' "$(patch_status "$unknown" '{"reason":"budget"}')"
+  check 'UC09 motivo nao string 400' '400' "$(patch_status "$unknown" '{"reason":1}')"
+}
+
+uc11_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/financial-closing"
+  check 'UC11 eventId nao UUID 400' '400' \
+    "$(post_status "$BASE/events/abc/financial-closing" '{"expensesTotal":0}')"
+  check 'UC11 evento inexistente 404' '404' \
+    "$(post_status "$unknown" '{"expensesTotal":0}')"
+  check 'UC11 despesas com tipo invalido 400' '400' \
+    "$(post_status "$unknown" '{"expensesTotal":"10.00"}')"
+}
+
+uc10_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/held"
+  check 'UC10 eventId nao UUID 400' '400' "$(patch_status "$BASE/events/abc/held" '{}')"
+  check 'UC10 evento inexistente 404' '404' "$(patch_status "$unknown" '{}')"
+}
+
+uc05_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/tickets"
+  check 'UC05 eventId nao UUID 400' '400' \
+    "$(post_status "$BASE/events/abc/tickets" '{"name":"Ana","email":"ana@example.com"}')"
+  check 'UC05 evento inexistente 404' '404' \
+    "$(post_status "$unknown" '{"name":"Ana","email":"ana@example.com"}')"
+  check 'UC05 e-mail invalido 400' '400' \
+    "$(post_status "$unknown" '{"name":"Ana","email":"invalido"}')"
+}
+
+uc06_readonly_checks() {
+  check 'UC06 IDs nao UUID 400' '400' \
+    "$(patch_status "$BASE/events/abc/tickets/not-a-uuid/confirm" '{}')"
+  check 'UC06 ingresso inexistente 404' '404' \
+    "$(patch_status "$BASE/events/00000000-0000-4000-8000-000000000005/tickets/00000000-0000-4000-8000-000000000099/confirm" '{}')"
+}
+
+uc07_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999"
+  check 'UC07 eventId nao UUID 400' '400' \
+    "$(status "$BASE/events/abc/tasks")"
+  check 'UC07 descricao com tipo invalido 400' '400' \
+    "$(post_status "$unknown/tasks" '{"description":123}')"
+  check 'UC07 evento inexistente 404' '404' \
+    "$(status "$unknown/tasks")"
+}
+
+if [ "$UC09_READONLY" -eq 1 ]; then
+  printf 'UC09 - VERIFICACAO SEM GRAVACAO\n'
+  uc09_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC11_READONLY" -eq 1 ]; then
+  printf 'UC11 - VERIFICACAO SEM GRAVACAO\n'
+  uc11_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC10_READONLY" -eq 1 ]; then
+  printf 'UC10 - VERIFICACAO SEM GRAVACAO\n'
+  uc10_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC05_READONLY" -eq 1 ]; then
+  printf 'UC05 - VERIFICACAO SEM GRAVACAO\n'
+  uc05_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC06_READONLY" -eq 1 ]; then
+  printf 'UC06 - VERIFICACAO SEM GRAVACAO\n'
+  uc06_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC07_READONLY" -eq 1 ]; then
+  printf 'UC07 - VERIFICACAO SEM GRAVACAO\n'
+  uc07_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC08_READONLY" -eq 1 ]; then
+  printf 'UC08 - VERIFICACAO SEM GRAVACAO\n'
+  uc08_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC04_READONLY" -eq 1 ]; then
+  printf 'UC04 - VERIFICACAO SEM GRAVACAO\n'
+  uc04_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC02_READONLY" -eq 1 ]; then
+  printf 'UC02 - VERIFICACAO SEM GRAVACAO\n'
+  uc02_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC28_READONLY" -eq 1 ]; then
+  printf 'UC28 - VERIFICACAO SEM GRAVACAO\n'
+  uc28_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC27_READONLY" -eq 1 ]; then
+  printf 'UC27 - VERIFICACAO SOMENTE LEITURA
+'
+  uc27_checks
+  printf '
+Resultado: %d ok, %d falha(s)
+' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
 if [ "$UC26_READONLY" -eq 1 ]; then
   printf 'UC26 - VERIFICACAO SOMENTE LEITURA\n'
   response_file="$(mktemp)" || exit 1
@@ -177,7 +419,8 @@ if [ "$UC26_READONLY" -eq 1 ]; then
   check 'pagina alem do fim sem itens' 'True' "$beyond_empty"
   check 'numero da pagina solicitada' '999999' "$beyond_page"
 
-  missing_status="$(status "$BASE/events/rota-inexistente-uc26")"
+  # CA-UC27-09: /events/rota-inexistente-uc26 agora e GET /events/:eventId (400).
+  missing_status="$(status "$BASE/events/00000000-0000-4000-8000-000000000999/inexistente")"
   check 'rota inexistente continua 404' '404' "$missing_status"
   printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
   [ "$fail" -eq 0 ]
@@ -195,6 +438,11 @@ smoke_status="$(status "$BASE/")"
 check 'GET /' '200' "$smoke_status"
 missing_status="$(status "$BASE/rota-inexistente-material-13")"
 check 'rota inexistente' '404' "$missing_status"
+
+printf '
+CASO DE USO - UC27 BUSCAR EVENTO (somente GET)
+'
+uc27_checks
 
 printf '\nMIGRATIONS\n'
 migration_output="$(powershell.exe -NoProfile -Command 'docker compose run --rm --no-deps api pnpm migration:show:prod; exit $LASTEXITCODE' 2>&1)"
@@ -316,6 +564,101 @@ if [ "$DURABILITY" -eq 1 ] && [ "$id_valid" = 'válido' ]; then
   else
     check 'registro após restart permanece idêntico' 'identico' 'diferente-ou-ausente'
   fi
+fi
+
+# UC28 vem depois da durabilidade: a comparacao antes/depois do restart
+# precisa da linha original. Altera apenas o evento criado por esta execucao.
+printf '\nCASO DE USO - UC28 ALTERAR EVENTO\n'
+uc28_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC28 nome so com espacos 422' '422' \
+    "$(patch_status "$BASE/events/$created_id" '{"name":"   "}')"
+  rename_http="$(curl --silent --show-error --max-time 10 -o "$response_file" -w '%{http_code}' \
+    -X PATCH -H 'Content-Type: application/json' \
+    -d '{"name":"  Material 13 - UC28 - nome alterado  ","status":"closed"}' \
+    "$BASE/events/$created_id")"
+  check 'UC28 alteracao valida 200' '200' "$rename_http"
+  if grep -q '"name":"Material 13 - UC28 - nome alterado"' "$response_file" &&
+     grep -q '"status":"planning"' "$response_file"; then
+    check 'UC28 nome com trim e status inalterado' 'ok' 'ok'
+  else
+    check 'UC28 nome com trim e status inalterado' 'ok' 'divergente'
+  fi
+fi
+
+# UC02 tambem vem depois da durabilidade e usa so o evento criado por esta execucao.
+printf '\nCASO DE USO - UC02 DEFINIR PLANEJAMENTO\n'
+uc02_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  planning_url="$BASE/events/$created_id/planning"
+  check 'UC02 campos ausentes 422' '422' "$(put_status "$planning_url" '{"location":"Ginasio UTFPR"}')"
+  check 'UC02 planejamento completo 200' '200' "$(put_status "$planning_url" "$UC02_VALID_PLANNING")"
+  check 'UC02 evento ja planejado 409' '409' "$(put_status "$planning_url" "$UC02_VALID_PLANNING")"
+fi
+
+# UC04: o evento criado esta planned (nao divulgado), entao a transicao e recusada
+# e nada e gravado. O script nao divulga eventos no banco de desenvolvimento.
+printf '\nCASO DE USO - UC04 INICIAR VENDAS\n'
+uc04_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC04 evento nao divulgado 409' '409' \
+    "$(patch_status "$BASE/events/$created_id/start-sales" "$UC04_VALID_SALES")"
+fi
+
+# UC08: o evento criado esta planned (nao em organizacao); a remarcacao e recusada e nada e gravado.
+printf '\nCASO DE USO - UC08 REMARCAR EVENTO\n'
+uc08_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC08 evento fora de organizacao 409' '409' \
+    "$(patch_status "$BASE/events/$created_id/reschedule" '{"reason":"weather"}')"
+fi
+
+# UC09: o evento criado esta planned; o cancelamento e recusado e nada e gravado.
+printf '\nCASO DE USO - UC09 CANCELAR EVENTO\n'
+uc09_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC09 evento fora de organizacao 409' '409' \
+    "$(patch_status "$BASE/events/$created_id/cancel" '{"reason":"budget"}')"
+fi
+
+# UC11: o evento criado esta planned e nao pode ser fechado; nada e gravado.
+printf '\nCASO DE USO - UC11 FECHAMENTO FINANCEIRO\n'
+uc11_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC11 evento fora de held 409' '409' \
+    "$(post_status "$BASE/events/$created_id/financial-closing" '{"expensesTotal":0}')"
+fi
+
+# UC10: o evento criado esta planned e sua data nao foi alcancada; nada e gravado.
+printf '\nCASO DE USO - UC10 REGISTRAR REALIZACAO\n'
+uc10_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC10 evento fora de organizacao 409' '409' \
+    "$(patch_status "$BASE/events/$created_id/held" '{}')"
+fi
+
+# UC05: o evento criado esta planned e nao aceita ingressos; nada e gravado.
+printf '\nCASO DE USO - UC05 REGISTRAR INGRESSO\n'
+uc05_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC05 evento fora de organizacao 409' '409' \
+    "$(post_status "$BASE/events/$created_id/tickets" '{"name":"Ana","email":"ana@example.com"}')"
+fi
+
+# UC06: confirmacao usa somente IDs inexistentes; nao altera dados.
+printf '\nCASO DE USO - UC06 CONFIRMAR INSCRICAO\n'
+uc06_readonly_checks
+
+# UC07: verificacoes de validacao e evento inexistente nao gravam tarefas.
+printf '\nCASO DE USO - UC07 ACOMPANHAR TAREFAS\n'
+uc07_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC07 evento fora de organizacao para criar 409' '409' \
+    "$(post_status "$BASE/events/$created_id/tasks" '{"description":"Tarefa de teste"}')"
+  check 'UC07 evento fora de organizacao para listar 409' '409' \
+    "$(status "$BASE/events/$created_id/tasks")"
+  check 'UC07 evento fora de organizacao para concluir 409' '409' \
+    "$(patch_status "$BASE/events/$created_id/tasks/00000000-0000-4000-8000-000000000071/done" '{}')"
 fi
 
 printf '\nCASO DE USO - LISTAGEM UC26\n'

@@ -1,0 +1,14 @@
+@baseUrl = http://localhost:3000
+
+### Criar evento para alterar (estado planning) → esperado: 201 Created
+# @name criarEvento
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{ "name": "UC28 - evento para alterar" }
+
+### CA-UC28-01 - Alterar nome → esperado: 200 OK com name sem espacos externos
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
+Content-Type: application/json
+
+{ "name": "  UC28 - nome alterado  " }
