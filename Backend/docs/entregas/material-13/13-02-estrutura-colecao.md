@@ -6,6 +6,8 @@
 http-rest-client/
 ├── tests/hello-world.http
 ├── events/
+│   ├── uc02-definir-planejamento/
+│   │   └── test-scenarios.http
 │   ├── uc03-divulgar-evento/
 │   │   ├── events-controller.http
 │   │   └── test-scenarios.http
@@ -25,6 +27,7 @@ http-rest-client/
     ├── 03-events-listar-eventos.http
     ├── 04-events-buscar-evento.http
     ├── 05-events-alterar-evento.http
+    ├── 06-events-definir-planejamento.http
     ├── README.md
     └── run-checks.sh
 ```

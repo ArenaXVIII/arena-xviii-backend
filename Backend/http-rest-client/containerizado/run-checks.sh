@@ -9,6 +9,7 @@ DURABILITY=0
 UC26_READONLY=0
 UC27_READONLY=0
 UC28_READONLY=0
+UC02_READONLY=0
 pass=0
 fail=0
 
@@ -20,6 +21,8 @@ elif [ "${1:-}" = "--uc27-readonly" ]; then
   UC27_READONLY=1
 elif [ "${1:-}" = "--uc28-readonly" ]; then
   UC28_READONLY=1
+elif [ "${1:-}" = "--uc02-readonly" ]; then
+  UC02_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -168,6 +171,30 @@ uc28_readonly_checks() {
   check 'UC28 nome vazio 400' '400' "$(patch_status "$unknown" '{"name":""}')"
   check 'UC28 nome nao string 400' '400' "$(patch_status "$unknown" '{"name":123}')"
 }
+
+put_status() {
+  curl --silent --show-error --max-time 10 -o /dev/null -w '%{http_code}' \
+    -X PUT -H 'Content-Type: application/json' -d "$2" "$1"
+}
+
+UC02_VALID_PLANNING='{"date":"2026-11-24T18:00:00.000Z","location":"Ginasio UTFPR","budget":5000,"responsibles":["Diretoria"],"activities":["Futsal"]}'
+
+# Checagens UC02 que nao gravam: todas falham antes de chegar ao save.
+uc02_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/planning"
+  check 'UC02 eventId nao UUID 400' '400' "$(put_status "$BASE/events/abc/planning" '{}')"
+  check 'UC02 evento inexistente 404' '404' "$(put_status "$unknown" "$UC02_VALID_PLANNING")"
+  check 'UC02 data invalida 400' '400' "$(put_status "$unknown" '{"date":"amanha"}')"
+  check 'UC02 orcamento nao numerico 400' '400' "$(put_status "$unknown" '{"budget":"5000"}')"
+}
+
+if [ "$UC02_READONLY" -eq 1 ]; then
+  printf 'UC02 - VERIFICACAO SEM GRAVACAO\n'
+  uc02_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
 
 if [ "$UC28_READONLY" -eq 1 ]; then
   printf 'UC28 - VERIFICACAO SEM GRAVACAO\n'
@@ -394,6 +421,16 @@ if [ "$id_valid" = 'válido' ]; then
   else
     check 'UC28 nome com trim e status inalterado' 'ok' 'divergente'
   fi
+fi
+
+# UC02 tambem vem depois da durabilidade e usa so o evento criado por esta execucao.
+printf '\nCASO DE USO - UC02 DEFINIR PLANEJAMENTO\n'
+uc02_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  planning_url="$BASE/events/$created_id/planning"
+  check 'UC02 campos ausentes 422' '422' "$(put_status "$planning_url" '{"location":"Ginasio UTFPR"}')"
+  check 'UC02 planejamento completo 200' '200' "$(put_status "$planning_url" "$UC02_VALID_PLANNING")"
+  check 'UC02 evento ja planejado 409' '409' "$(put_status "$planning_url" "$UC02_VALID_PLANNING")"
 fi
 
 printf '\nCASO DE USO - LISTAGEM UC26\n'

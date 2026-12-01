@@ -1,4 +1,4 @@
-# Verificacao HTTP containerizada - UC03, UC26, UC27 e UC28
+# Verificacao HTTP containerizada - UC02, UC03, UC26, UC27 e UC28
 
 ## Finalidade
 
@@ -27,7 +27,21 @@ docker compose ps
 | `03-events-listar-eventos.http` | Listagem publica do UC26, filtros e validacao de query |
 | `04-events-buscar-evento.http` | Busca publica por identificador do UC27 (somente GET) |
 | `05-events-alterar-evento.http` | Erros da alteracao do UC28 (nao gravam) |
+| `06-events-definir-planejamento.http` | Erros da definicao de planejamento do UC02 (nao gravam) |
 | `run-checks.sh` | Assercoes automatizadas UC03/UC26/UC27/UC28 e durabilidade |
+
+### Verificacao do UC02
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc02-readonly
+```
+
+Envia apenas `PUT /events/:eventId/planning` que falham antes de gravar:
+`eventId` nao UUID (`400`), evento inexistente (`404`), data invalida (`400`) e
+orcamento nao numerico (`400`). No modo completo, depois do UC28, o script tambem
+planeja o evento que ele mesmo criou: campos ausentes (`422`), planejamento
+completo (`200`, o evento passa a `planned`) e repeticao (`409`). Isso **grava** no
+banco de desenvolvimento.
 
 ### Verificacao do UC28
 

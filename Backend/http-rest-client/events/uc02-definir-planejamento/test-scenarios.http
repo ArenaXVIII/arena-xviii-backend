@@ -1,0 +1,60 @@
+@baseUrl = http://localhost:3000
+# ATENCAO: os cenarios de sucesso GRAVAM. Contra o banco de desenvolvimento, so com autorizacao.
+
+### Preparacao - criar evento (planning) → esperado: 201 Created
+# @name criarEvento
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{ "name": "UC02 - cenarios" }
+
+### CA-UC02-04 (FA03) - Campos ausentes → esperado: 422 com missingFields
+PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
+Content-Type: application/json
+
+{ "location": "Ginasio UTFPR" }
+
+### CA-UC02-05 (RN-UC02-04) - Orcamento negativo → esperado: 422
+PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
+Content-Type: application/json
+
+{ "date": "2026-11-24T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": -10, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+### CA-UC02-08 - Data fora do ISO-8601 → esperado: 400 Bad Request
+PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
+Content-Type: application/json
+
+{ "date": "amanha", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+### CA-UC02-01 - Planejamento completo → esperado: 200 OK, status planned
+PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
+Content-Type: application/json
+
+{ "date": "2026-11-24T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+### CA-UC02-03 (FA02) - Evento ja planejado → esperado: 409 Conflict
+PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
+Content-Type: application/json
+
+{ "date": "2026-11-24T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+### CA-UC02-10 - Divulgar depois de planejar (UC03) → esperado: 200 OK
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/publish
+
+### CA-UC02-10 - Buscar o evento divulgado (UC27) → esperado: 200 OK
+GET {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
+
+### CA-UC02-07 (FA01) - Evento inexistente → esperado: 404 Not Found
+PUT {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/planning
+Content-Type: application/json
+
+{ "date": "2026-11-24T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+### CA-UC02-08 - eventId nao UUID → esperado: 400 Bad Request
+PUT {{baseUrl}}/events/abc/planning
+Content-Type: application/json
+
+{}
+
+### CA-UC02-06 (FA04) - Remarcado com a mesma data → esperado: 422
+# Requer evento em rescheduled (UC08 ainda nao implementado); coberto por test/events-planning.e2e-spec.ts.

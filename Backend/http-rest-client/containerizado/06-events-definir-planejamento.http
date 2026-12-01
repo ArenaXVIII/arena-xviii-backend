@@ -1,0 +1,20 @@
+@baseUrl = http://localhost:3000
+# Somente cenarios que NAO gravam (erros). O sucesso grava: ver run-checks.sh, modo completo.
+
+### CA-UC02-08 - eventId nao UUID → esperado: 400 Bad Request
+PUT {{baseUrl}}/events/abc/planning
+Content-Type: application/json
+
+{}
+
+### CA-UC02-07 - Evento inexistente → esperado: 404 Not Found
+PUT {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/planning
+Content-Type: application/json
+
+{ "date": "2026-11-24T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+### CA-UC02-08 - Data invalida → esperado: 400 Bad Request
+PUT {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/planning
+Content-Type: application/json
+
+{ "date": "amanha" }
