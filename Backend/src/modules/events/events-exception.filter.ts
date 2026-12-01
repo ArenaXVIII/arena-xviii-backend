@@ -13,6 +13,9 @@ import { EventInvalidBudgetException } from '../../common/exceptions/event-inval
 import { EventPlanningMissingFieldsException } from '../../common/exceptions/event-planning-missing-fields.exception.js';
 import { EventPlanningNotAllowedException } from '../../common/exceptions/event-planning-not-allowed.exception.js';
 import { EventRescheduleRequiresNewDateException } from '../../common/exceptions/event-reschedule-requires-new-date.exception.js';
+import { EventInvalidSalesDeadlineException } from '../../common/exceptions/event-invalid-sales-deadline.exception.js';
+import { EventInvalidTicketPriceException } from '../../common/exceptions/event-invalid-ticket-price.exception.js';
+import { EventSalesMissingFieldsException } from '../../common/exceptions/event-sales-missing-fields.exception.js';
 import { EventNotPublishedException } from '../../common/exceptions/event-not-published.exception.js';
 import { EventNotPlannedException } from '../../common/exceptions/event-not-planned.exception.js';
 import { EventPlanningIncompleteException } from '../../common/exceptions/event-planning-incomplete.exception.js';
@@ -27,7 +30,10 @@ import { EventPlanningIncompleteException } from '../../common/exceptions/event-
   EventPlanningNotAllowedException,
   EventNotPublishedException,
   EventPlanningMissingFieldsException,
+  EventSalesMissingFieldsException,
   EventInvalidBudgetException,
+  EventInvalidTicketPriceException,
+  EventInvalidSalesDeadlineException,
   EventRescheduleRequiresNewDateException,
 )
 export class EventsExceptionFilter implements ExceptionFilter {
@@ -56,7 +62,10 @@ export class EventsExceptionFilter implements ExceptionFilter {
       return;
     }
 
-    if (exception instanceof EventPlanningMissingFieldsException) {
+    if (
+      exception instanceof EventPlanningMissingFieldsException ||
+      exception instanceof EventSalesMissingFieldsException
+    ) {
       response.status(HttpStatus.UNPROCESSABLE_ENTITY).json({
         statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
         message: exception.message,
@@ -68,6 +77,8 @@ export class EventsExceptionFilter implements ExceptionFilter {
     if (
       exception instanceof EventNameRequiredException ||
       exception instanceof EventInvalidBudgetException ||
+      exception instanceof EventInvalidTicketPriceException ||
+      exception instanceof EventInvalidSalesDeadlineException ||
       exception instanceof EventRescheduleRequiresNewDateException
     ) {
       response.status(HttpStatus.UNPROCESSABLE_ENTITY).json({

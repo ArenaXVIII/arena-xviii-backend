@@ -6,6 +6,8 @@ export function toStartSalesResponse(
   return {
     eventId: response.eventId,
     status: response.status,
+    ticketPrice: response.ticketPrice,
+    salesDeadline: response.salesDeadline,
     updatedAt: response.updatedAt,
     message: response.message,
   };

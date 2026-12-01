@@ -39,4 +39,10 @@ export class EventOrmEntity {
 
   @Column({ type: 'timestamptz', nullable: true, name: 'deletedAt' })
   deletedAt!: Date | null;
+
+  @Column({ type: 'double precision', nullable: true, name: 'ticketPrice' })
+  ticketPrice!: number | null;
+
+  @Column({ type: 'timestamptz', nullable: true, name: 'salesDeadline' })
+  salesDeadline!: Date | null;
 }

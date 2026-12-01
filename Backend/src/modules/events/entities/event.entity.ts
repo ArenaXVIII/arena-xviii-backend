@@ -4,6 +4,9 @@ import { EventInvalidBudgetException } from '../../../common/exceptions/event-in
 import { EventNameChangeNotAllowedException } from '../../../common/exceptions/event-name-change-not-allowed.exception.js';
 import { EventNameRequiredException } from '../../../common/exceptions/event-name-required.exception.js';
 import { EventAlreadyPublishedException } from '../../../common/exceptions/event-already-published.exception.js';
+import { EventInvalidSalesDeadlineException } from '../../../common/exceptions/event-invalid-sales-deadline.exception.js';
+import { EventInvalidTicketPriceException } from '../../../common/exceptions/event-invalid-ticket-price.exception.js';
+import { EventSalesMissingFieldsException } from '../../../common/exceptions/event-sales-missing-fields.exception.js';
 import { EventNotPublishedException } from '../../../common/exceptions/event-not-published.exception.js';
 import { EventNotPlannedException } from '../../../common/exceptions/event-not-planned.exception.js';
 import { EventPlanningIncompleteException } from '../../../common/exceptions/event-planning-incomplete.exception.js';
@@ -30,6 +33,11 @@ export interface EventPlanningData {
   activities: string[];
 }
 
+export interface EventSalesData {
+  ticketPrice: number | null;
+  salesDeadline: Date | null;
+}
+
 export class Event {
   private _name: string;
   private status: EventStatus;
@@ -39,6 +47,8 @@ export class Event {
   private _responsibles: string[];
   private _activities: string[];
   private updatedAt: Date;
+  private _ticketPrice: number | null;
+  private _salesDeadline: Date | null;
 
   static create(name: string): Event {
     const normalizedName = name?.trim();
@@ -74,6 +84,8 @@ export class Event {
     public readonly createdAt: Date = new Date(),
     updatedAt: Date = new Date(),
     public readonly deletedAt: Date | null = null,
+    ticketPrice: number | null = null,
+    salesDeadline: Date | null = null,
   ) {
     this._name = name;
     this.status = status ?? EventStatus.PLANNING;
@@ -83,6 +95,16 @@ export class Event {
     this._responsibles = responsibles;
     this._activities = activities;
     this.updatedAt = updatedAt;
+    this._ticketPrice = ticketPrice;
+    this._salesDeadline = salesDeadline;
+  }
+
+  get ticketPrice(): number | null {
+    return this._ticketPrice;
+  }
+
+  get salesDeadline(): Date | null {
+    return this._salesDeadline;
   }
 
   get name(): string {
@@ -182,11 +204,37 @@ export class Event {
   }
 
   // Caso de uso: Iniciar Vendas/Inscricoes (UC04)
-  public startSales(): void {
+  public startSales(data: EventSalesData, now: Date = new Date()): void {
     // RN-UC04-01: somente Divulgado -> Em Organizacao
     if (this.status !== EventStatus.PUBLISHED) {
       throw new EventNotPublishedException();
     }
+
+    const missing: string[] = [];
+    if (data.ticketPrice === null || data.ticketPrice === undefined) {
+      missing.push('ticketPrice');
+    }
+    if (!data.salesDeadline) missing.push('salesDeadline');
+    if (missing.length > 0) {
+      throw new EventSalesMissingFieldsException(missing);
+    }
+
+    // RN-UC04-03 (candidata): preco e Valor Monetario; 0 = ingresso gratuito
+    if (!Event.isValidMonetaryAmount(data.ticketPrice!)) {
+      throw new EventInvalidTicketPriceException();
+    }
+
+    // RN-UC04-04 (candidata): prazo futuro e nao posterior a data do evento
+    const deadline = data.salesDeadline!.getTime();
+    if (
+      deadline <= now.getTime() ||
+      (this._date !== null && deadline > this._date.getTime())
+    ) {
+      throw new EventInvalidSalesDeadlineException();
+    }
+
+    this._ticketPrice = data.ticketPrice;
+    this._salesDeadline = new Date(deadline);
 
     this.status = EventStatus.IN_ORGANIZATION;
     this.updatedAt = new Date();

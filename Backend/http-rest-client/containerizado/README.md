@@ -10,7 +10,9 @@ Esta colecao verifica a API ARENA XVIII em execucao na porta publicada `3000`. O
 - Bash com `curl`, `iconv`, `base64` e `tr`.
 - No Windows/WSL, `powershell.exe` disponivel para os comandos Docker Compose.
 - Serviço `api` e banco `postgres` ativos.
-- Migration `CreateEventsTable1794873600000` aplicada.
+- Migrations `CreateEventsTable1794873600000` e `AddTicketSalesToEvents1796342400000` aplicadas
+  (a segunda chegou com a revisao do UC04 em 2026-12-01; sem ela a checagem
+  "nenhuma migration pendente" do modo completo falha).
 
 ```bash
 docker compose up -d --build api
@@ -37,8 +39,9 @@ docker compose ps
 bash http-rest-client/containerizado/run-checks.sh --uc04-readonly
 ```
 
-Envia `PATCH /events/:eventId/start-sales` para `eventId` nao UUID (`400`) e
-evento inexistente (`404`). No modo completo, tambem tenta iniciar vendas do evento
+Envia `PATCH /events/:eventId/start-sales` para `eventId` nao UUID (`400`),
+evento inexistente (`404`), preco nao numerico (`400`) e prazo invalido (`400`).
+Desde a revisao de 2026-12-01 o corpo exige `ticketPrice` e `salesDeadline`. No modo completo, tambem tenta iniciar vendas do evento
 criado pelo script, que esta `planned` e nao divulgado (`409`): nada e gravado. O
 script nao divulga eventos no banco de desenvolvimento.
 

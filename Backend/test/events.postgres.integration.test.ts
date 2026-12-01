@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { EventStatus } from '../src/common/enum/event-status.enum.js';
 import { CreateEventsTable1794873600000 } from '../src/database/migrations/1794873600000-create-events-table.js';
+import { AddTicketSalesToEvents1796342400000 } from '../src/database/migrations/1796342400000-add-ticket-sales-to-events.js';
 import { Event } from '../src/modules/events/entities/event.entity.js';
 import { EventListingDataInconsistencyException } from '../src/modules/events/exceptions/event-listing-data-inconsistency.exception.js';
 import { EventMapper } from '../src/modules/events/persistence/event.mapper.js';
@@ -58,7 +59,10 @@ describe('Events PostgreSQL persistence', () => {
       password,
       database,
       entities: [EventOrmEntity],
-      migrations: [CreateEventsTable1794873600000],
+      migrations: [
+        CreateEventsTable1794873600000,
+        AddTicketSalesToEvents1796342400000,
+      ],
       migrationsTableName: 'migrations',
       synchronize: false,
     });
@@ -434,7 +438,7 @@ describe('Events PostgreSQL persistence', () => {
 
       const loaded = await repository.findEventById(created.eventId);
       loaded!.definePlanning({
-        date: new Date('2026-11-24T18:00:00.000Z'),
+        date: new Date('2099-11-24T18:00:00.000Z'),
         location: 'Ginásio UTFPR',
         budget: 1234.56,
         responsibles: ['Diretoria'],
@@ -450,7 +454,7 @@ describe('Events PostgreSQL persistence', () => {
       const stored = EventMapper.toDomain(rows[0] as EventOrmEntity);
       expect(stored.getStatus()).toBe(EventStatus.PLANNED);
       expect(stored.name).toBe('UC02 planning');
-      expect(stored.date?.toISOString()).toBe('2026-11-24T18:00:00.000Z');
+      expect(stored.date?.toISOString()).toBe('2099-11-24T18:00:00.000Z');
       expect(stored.location).toBe('Ginásio UTFPR');
       expect(stored.budget).toBe(1234.56);
       expect(stored.responsibles).toEqual(['Diretoria']);
@@ -459,16 +463,24 @@ describe('Events PostgreSQL persistence', () => {
       stored.publish();
       expect(stored.getStatus()).toBe(EventStatus.PUBLISHED);
 
-      // UC04: iniciar vendas persiste in_organization
+      // UC04: iniciar vendas persiste in_organization, preco e prazo
       await repository.save(stored);
       const published = await repository.findEventById(created.eventId);
-      published!.startSales();
+      expect(published?.ticketPrice).toBeNull();
+      expect(published?.salesDeadline).toBeNull();
+      published!.startSales({
+        ticketPrice: 25.5,
+        salesDeadline: new Date('2099-11-23T23:59:00.000Z'),
+      });
       await repository.save(published!);
       const [afterSales] = await queryRunner.query(
-        'SELECT "status" FROM "events" WHERE "eventId" = $1',
+        'SELECT * FROM "events" WHERE "eventId" = $1',
         [created.eventId],
       );
       expect(afterSales.status).toBe(EventStatus.IN_ORGANIZATION);
+      const sold = EventMapper.toDomain(afterSales as EventOrmEntity);
+      expect(sold.ticketPrice).toBe(25.5);
+      expect(sold.salesDeadline?.toISOString()).toBe('2099-11-23T23:59:00.000Z');
       // Decisao de 2026-12-01: in_organization continua visivel na busca publica.
       const visible = await repository.findPublishedEventById(created.eventId);
       expect(visible?.getStatus()).toBe(EventStatus.IN_ORGANIZATION);

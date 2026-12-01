@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { DataSource } from 'typeorm';
 import { CreateEventsTable1794873600000 } from './migrations/1794873600000-create-events-table.js';
+import { AddTicketSalesToEvents1796342400000 } from './migrations/1796342400000-add-ticket-sales-to-events.js';
 import { EventOrmEntity } from '../modules/events/persistence/event.orm-entity.js';
 
 function requiredEnvironmentVariable(name: string): string {
@@ -20,7 +21,10 @@ const dataSource = new DataSource({
   password: requiredEnvironmentVariable('DB_PASSWORD'),
   database: requiredEnvironmentVariable('DB_NAME'),
   entities: [EventOrmEntity],
-  migrations: [CreateEventsTable1794873600000],
+  migrations: [
+        CreateEventsTable1794873600000,
+        AddTicketSalesToEvents1796342400000,
+      ],
   migrationsTableName: 'migrations',
   synchronize: false,
 });

@@ -15,7 +15,29 @@ Especificação: `docs/casos-de-uso.md`, seção 5.4 (Rascunho). Planejamento do
 | P1 | `eventId` inválido | `400` (`@IsUUID()`), como UC27/UC28/UC02 | Padrão do projeto |
 | P2 | Evento excluído | `404`, igual ao inexistente | Padrão do projeto |
 | P3 | Resposta | `200` `{ eventId, status: "in_organization", updatedAt, message: "Vendas/inscrições iniciadas com sucesso." }` | Padrão do UC03 |
-| D01/D02 | Ingressos × inscrições; preço, vagas, prazo | Fora do escopo: a especificação não exige esses dados para iniciar | Dúvidas mantidas em aberto |
+| D01/D02 | Ingressos × inscrições; preço, vagas, prazo | ~~Fora do escopo~~ **Respondidas pela estudante em 2026-12-01:** o evento usa **ingresso**; iniciar as vendas exige **preço** e **prazo** (vagas não). Ver "Revisão 1" abaixo | Confirmada |
+
+## Revisão 1 (2026-12-01): ingresso com preço e prazo
+
+| # | Tema | Decisão | Situação |
+|---|---|---|---|
+| R1 | Corpo | `{ "ticketPrice": number, "salesDeadline": "ISO-8601" }`; tipos errados → `400` | Confirmada (formato do projeto) |
+| R2 | Ausência | `ticketPrice` ou `salesDeadline` ausentes → `422` com `missingFields` (padrão do UC02) | Confirmada |
+| RN-UC04-03 | Preço | Valor Monetário: finito, ≥ 0, até 2 casas; `0` = ingresso gratuito; inválido → `422` "Ticket price must be a valid monetary amount." | **Candidata** (validar se `0` é aceitável) |
+| RN-UC04-04 | Prazo | Posterior ao momento da requisição e não posterior à `date` do evento; inválido → `422` "Sales deadline must be in the future and not after the event date." | **Candidata** |
+| R3 | Persistência | Atributos novos `ticketPrice` e `salesDeadline` em `Event`; colunas novas via migration `AddTicketSalesToEvents` (nulas para eventos sem vendas) | Confirmada |
+| R4 | Resposta | `200` `{ eventId, status, ticketPrice, salesDeadline, updatedAt, message }` | Confirmada |
+| R5 | Consulta pública | Preço e prazo **não** entram no item de `GET /events` nem de `GET /events/:eventId` por ora (mudaria o contrato do UC26/UC27) | Proposta: avaliar junto com o UC05 |
+| R6 | Ordem das validações | estado (`409`) → ausentes (`422`) → preço (`422`) → prazo (`422`) | Confirmada |
+
+Critérios acrescentados:
+
+| Código | Critério |
+|---|---|
+| CA-UC04-08 | Sem `ticketPrice` e/ou `salesDeadline` → `422` com `missingFields`; nada é gravado |
+| CA-UC04-09 | Preço negativo ou com mais de 2 casas → `422`; nada é gravado |
+| CA-UC04-10 | Prazo no passado ou depois da data do evento → `422`; nada é gravado |
+| CA-UC04-11 | Sucesso grava `ticketPrice` e `salesDeadline` (memória e PostgreSQL) e os devolve na resposta |
 
 **Observação (resolvida em 2026-12-01):** a estudante decidiu que `in_organization` também é público; ver o registro de alteração em `uc26-listar-eventos/02` e `uc27-buscar-evento/02`. Texto original: pela decisão do UC26 (mantida no UC27), só eventos `published` aparecem em `GET /events` e `GET /events/:eventId`. Depois do UC04 o evento passa a `in_organization` e **sai da consulta pública**. Se a equipe quiser que eventos com vendas abertas continuem visíveis, isso é uma mudança do UC26/UC27.
 

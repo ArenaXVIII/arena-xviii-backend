@@ -192,10 +192,14 @@ uc02_readonly_checks() {
 }
 
 # Checagens UC04 que nao gravam.
+UC04_VALID_SALES='{"ticketPrice":25,"salesDeadline":"2099-05-31T23:59:00.000Z"}'
+
 uc04_readonly_checks() {
-  check 'UC04 eventId nao UUID 400' '400' "$(status "$BASE/events/abc/start-sales" -X PATCH)"
-  check 'UC04 evento inexistente 404' '404' \
-    "$(status "$BASE/events/00000000-0000-4000-8000-000000000999/start-sales" -X PATCH)"
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/start-sales"
+  check 'UC04 eventId nao UUID 400' '400' "$(patch_status "$BASE/events/abc/start-sales" "$UC04_VALID_SALES")"
+  check 'UC04 evento inexistente 404' '404' "$(patch_status "$unknown" "$UC04_VALID_SALES")"
+  check 'UC04 preco nao numerico 400' '400' "$(patch_status "$unknown" '{"ticketPrice":"25"}')"
+  check 'UC04 prazo invalido 400' '400' "$(patch_status "$unknown" '{"salesDeadline":"amanha"}')"
 }
 
 if [ "$UC04_READONLY" -eq 1 ]; then
@@ -457,7 +461,7 @@ printf '\nCASO DE USO - UC04 INICIAR VENDAS\n'
 uc04_readonly_checks
 if [ "$id_valid" = 'válido' ]; then
   check 'UC04 evento nao divulgado 409' '409' \
-    "$(status "$BASE/events/$created_id/start-sales" -X PATCH)"
+    "$(patch_status "$BASE/events/$created_id/start-sales" "$UC04_VALID_SALES")"
 fi
 
 printf '\nCASO DE USO - LISTAGEM UC26\n'

@@ -3,6 +3,18 @@
 
 ### CA-UC04-04 - eventId nao UUID → esperado: 400 Bad Request
 PATCH {{baseUrl}}/events/abc/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": 25, "salesDeadline": "2099-05-31T23:59:00.000Z" }
 
 ### CA-UC04-03 - Evento inexistente → esperado: 404 Not Found
 PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": 25, "salesDeadline": "2099-05-31T23:59:00.000Z" }
+
+### CA-UC04-04 - Preco nao numerico → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": "25" }

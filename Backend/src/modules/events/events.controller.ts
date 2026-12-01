@@ -18,6 +18,7 @@ import { toListEventsResponse } from './mappers/list-events-response.mapper.js';
 import { GetEventResponseDto } from './dtos/get-event-response.dto.js';
 import { toGetEventResponse } from './mappers/get-event-response.mapper.js';
 import { EventIdParamsDto } from './dtos/event-id-params.dto.js';
+import { StartSalesDto } from './dtos/start-sales.dto.js';
 import { toStartSalesResponse } from './mappers/start-sales-response.mapper.js';
 import { DefinePlanningDto } from './dtos/define-planning.dto.js';
 import { toDefinePlanningResponse } from './mappers/define-planning-response.mapper.js';
@@ -74,8 +75,14 @@ export class EventsController {
   }
 
   @Patch(':eventId/start-sales')
-  async startSales(@Param() params: EventIdParamsDto) {
-    const response = await this.eventsService.startSales(params.eventId);
+  async startSales(
+    @Param() params: EventIdParamsDto,
+    @Body() body: StartSalesDto,
+  ) {
+    const response = await this.eventsService.startSales(params.eventId, {
+      ticketPrice: body?.ticketPrice ?? null,
+      salesDeadline: body?.salesDeadline ? new Date(body.salesDeadline) : null,
+    });
     return toStartSalesResponse(response);
   }
 

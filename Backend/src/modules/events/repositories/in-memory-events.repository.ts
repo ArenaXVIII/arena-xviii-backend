@@ -118,6 +118,8 @@ export class InMemoryEventsRepository implements IEventsRepository {
       event.createdAt,
       event.getUpdatedAt(),
       event.deletedAt,
+      event.ticketPrice,
+      event.salesDeadline,
     );
   }
 }

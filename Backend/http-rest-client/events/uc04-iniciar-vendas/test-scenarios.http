@@ -1,5 +1,6 @@
 @baseUrl = http://localhost:3000
-# ATENCAO: o ciclo completo GRAVA (cadastro, planejamento, divulgacao). So com autorizacao no banco de desenvolvimento.
+# ATENCAO: o ciclo completo GRAVA (cadastro, planejamento, divulgacao, vendas). So com autorizacao no banco de desenvolvimento.
+# Datas futuras: o prazo de vendas precisa ser posterior ao momento da requisicao.
 
 ### Preparacao - criar evento → esperado: 201 Created
 # @name criarEvento
@@ -10,27 +11,57 @@ Content-Type: application/json
 
 ### CA-UC04-02 - Iniciar vendas em evento planning → esperado: 409 Conflict
 PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": 25, "salesDeadline": "2099-05-31T23:59:00.000Z" }
 
 ### Preparacao - planejar (UC02) → esperado: 200 OK
 PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
 Content-Type: application/json
 
-{ "date": "2026-11-24T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+{ "date": "2099-06-01T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
 
 ### Preparacao - divulgar (UC03) → esperado: 200 OK
 PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/publish
 
-### CA-UC04-01 - Iniciar vendas → esperado: 200 OK, status in_organization
+### CA-UC04-08 - Sem preco e prazo → esperado: 422 com missingFields
 PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+Content-Type: application/json
+
+{}
+
+### CA-UC04-09 - Preco negativo → esperado: 422
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": -1, "salesDeadline": "2099-05-31T23:59:00.000Z" }
+
+### CA-UC04-10 - Prazo depois da data do evento → esperado: 422
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": 25, "salesDeadline": "2099-06-02T00:00:00.000Z" }
+
+### CA-UC04-01/11 - Iniciar vendas → esperado: 200 OK, status in_organization, ticketPrice e salesDeadline
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": 25, "salesDeadline": "2099-05-31T23:59:00.000Z" }
 
 ### CA-UC04-02 - Repetir → esperado: 409 Conflict
 PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": 25, "salesDeadline": "2099-05-31T23:59:00.000Z" }
 
 ### CA-UC04-06 - Evento em organizacao continua na busca publica → esperado: 200 OK, status in_organization
 GET {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
 
 ### CA-UC04-03 - Evento inexistente → esperado: 404 Not Found
 PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": 25, "salesDeadline": "2099-05-31T23:59:00.000Z" }
 
 ### CA-UC04-04 - eventId nao UUID → esperado: 400 Bad Request
 PATCH {{baseUrl}}/events/abc/start-sales

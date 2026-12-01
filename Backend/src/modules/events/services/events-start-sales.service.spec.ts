@@ -6,11 +6,27 @@ import { EventsService } from './events.service.js';
 
 describe('EventsService startSales (UC04)', () => {
   const eventId = '00000000-0000-4000-8000-000000000004';
+  const sales = {
+    ticketPrice: 25,
+    salesDeadline: new Date('2099-05-31T23:59:00.000Z'),
+  };
   const makeEvent = (
     status: EventStatus = EventStatus.PUBLISHED,
     deletedAt: Date | null = null,
   ) =>
-    new Event(eventId, 'Arena XVIII', status, new Date(), 'Ginásio', 1, ['D'], ['F'], new Date(), new Date(), deletedAt);
+    new Event(
+      eventId,
+      'Arena XVIII',
+      status,
+      new Date('2099-06-01T18:00:00.000Z'),
+      'Ginásio',
+      1,
+      ['D'],
+      ['F'],
+      new Date(),
+      new Date(),
+      deletedAt,
+    );
   const makeRepository = () => ({
     findEventById: vi.fn(),
     save: vi.fn().mockImplementation((event: Event) => Promise.resolve(event)),
@@ -18,14 +34,16 @@ describe('EventsService startSales (UC04)', () => {
     findPublishedEventById: vi.fn(),
   });
 
-  it('CA-UC04-01: loads, starts sales and saves', async () => {
+  it('CA-UC04-01/11: loads, starts sales and saves price and deadline', async () => {
     const repository = makeRepository();
     repository.findEventById.mockResolvedValue(makeEvent());
     const service = new EventsService(repository);
 
-    const result = await service.startSales(eventId);
+    const result = await service.startSales(eventId, sales);
 
     expect(result.status).toBe(EventStatus.IN_ORGANIZATION);
+    expect(result.ticketPrice).toBe(25);
+    expect(result.salesDeadline.toISOString()).toBe('2099-05-31T23:59:00.000Z');
     expect(result.message).toBe('Vendas/inscrições iniciadas com sucesso.');
     expect(repository.save).toHaveBeenCalledTimes(1);
   });
@@ -38,7 +56,7 @@ describe('EventsService startSales (UC04)', () => {
     repository.findEventById.mockResolvedValue(found);
     const service = new EventsService(repository);
 
-    await expect(service.startSales(eventId)).rejects.toBeInstanceOf(
+    await expect(service.startSales(eventId, sales)).rejects.toBeInstanceOf(
       EventNotFoundException,
     );
     expect(repository.save).not.toHaveBeenCalled();
@@ -49,7 +67,7 @@ describe('EventsService startSales (UC04)', () => {
     repository.findEventById.mockResolvedValue(makeEvent(EventStatus.PLANNED));
     const service = new EventsService(repository);
 
-    await expect(service.startSales(eventId)).rejects.toBeInstanceOf(
+    await expect(service.startSales(eventId, sales)).rejects.toBeInstanceOf(
       EventNotPublishedException,
     );
     expect(repository.save).not.toHaveBeenCalled();
@@ -62,6 +80,6 @@ describe('EventsService startSales (UC04)', () => {
     repository.save.mockRejectedValue(failure);
     const service = new EventsService(repository);
 
-    await expect(service.startSales(eventId)).rejects.toBe(failure);
+    await expect(service.startSales(eventId, sales)).rejects.toBe(failure);
   });
 });

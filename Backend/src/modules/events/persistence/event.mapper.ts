@@ -16,6 +16,8 @@ export class EventMapper {
     entity.createdAt = event.createdAt;
     entity.updatedAt = event.getUpdatedAt();
     entity.deletedAt = event.deletedAt;
+    entity.ticketPrice = event.ticketPrice;
+    entity.salesDeadline = event.salesDeadline;
 
     return entity;
   }
@@ -33,6 +35,8 @@ export class EventMapper {
       entity.createdAt,
       entity.updatedAt,
       entity.deletedAt,
+      entity.ticketPrice ?? null,
+      entity.salesDeadline ?? null,
     );
   }
 }
