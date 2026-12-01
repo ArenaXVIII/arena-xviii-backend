@@ -92,4 +92,24 @@ describe('Event tasks HTTP contract (UC07)', () => {
       .expect(400);
     expect(eventsService.listTasks).not.toHaveBeenCalled();
   });
+
+  it('CA-UC07-09: invalid task ID returns 400 before calling the service', async () => {
+    await request(app.getHttpServer())
+      .patch(`/events/${eventId}/tasks/not-a-uuid/done`)
+      .expect(400);
+    expect(eventsService.completeTask).not.toHaveBeenCalled();
+  });
+
+  it('CA-UC07-10: returns a generic 500 when persistence fails', async () => {
+    eventsService.createTask.mockRejectedValue(
+      new Error('sensitive database detail'),
+    );
+    const response = await request(app.getHttpServer())
+      .post(`/events/${eventId}/tasks`)
+      .send({ description: 'Reservar ginasio' })
+      .expect(500);
+    expect(JSON.stringify(response.body)).not.toContain(
+      'sensitive database detail',
+    );
+  });
 });

@@ -83,4 +83,24 @@ describe('Event tasks API (e2e, UC07)', () => {
       .expect(422);
     expect(await tasksRepository.listByEventId(eventId)).toHaveLength(0);
   });
+
+  it('CA-UC07-03: rejects create, list and completion outside organization', async () => {
+    const server = app.getHttpServer();
+    const created = await request(server)
+      .post('/events')
+      .send({ name: 'Evento em planejamento' })
+      .expect(201);
+    const eventId = created.body.eventId as string;
+    await request(server)
+      .post(`/events/${eventId}/tasks`)
+      .send({ description: 'Tarefa' })
+      .expect(409);
+    await request(server).get(`/events/${eventId}/tasks`).expect(409);
+    await request(server)
+      .patch(
+        `/events/${eventId}/tasks/00000000-0000-4000-8000-000000000071/done`,
+      )
+      .expect(409);
+    expect(await tasksRepository.listByEventId(eventId)).toHaveLength(0);
+  });
 });

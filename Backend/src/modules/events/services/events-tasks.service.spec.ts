@@ -1,6 +1,8 @@
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
 import { EventTasksNotAllowedException } from '../../../common/exceptions/event-tasks-not-allowed.exception.js';
 import { EventNotFoundException } from '../../../common/exceptions/event-not-found.exception.js';
+import { TaskNotFoundException } from '../../../common/exceptions/task-not-found.exception.js';
+import { TaskAlreadyDoneException } from '../../../common/exceptions/task-already-done.exception.js';
 import { TaskStatus } from '../../../common/enum/task-status.enum.js';
 import { Event } from '../entities/event.entity.js';
 import { Task } from '../entities/task.entity.js';
@@ -72,6 +74,56 @@ describe('Event tasks service (UC07)', () => {
     await expect(service.listTasks(eventId)).rejects.toBeInstanceOf(
       EventTasksNotAllowedException,
     );
+    await expect(
+      service.createTask(eventId, { description: 'Tarefa', responsible: null }),
+    ).rejects.toBeInstanceOf(EventTasksNotAllowedException);
+    await expect(service.completeTask(eventId, taskId)).rejects.toBeInstanceOf(
+      EventTasksNotAllowedException,
+    );
     expect(tasksRepository.listByEventId).not.toHaveBeenCalled();
+    expect(tasksRepository.save).not.toHaveBeenCalled();
+    expect(tasksRepository.findById).not.toHaveBeenCalled();
+  });
+
+  it('CA-UC07-07: rejects a task belonging to another event', async () => {
+    const foreignTask = new Task(
+      taskId,
+      '00000000-0000-4000-8000-000000000008',
+      'Outra tarefa',
+      null,
+      TaskStatus.PENDING,
+      new Date(),
+      new Date(),
+    );
+    const { service, tasksRepository } = serviceWith(
+      makeEvent(),
+      foreignTask,
+    );
+    await expect(service.completeTask(eventId, taskId)).rejects.toBeInstanceOf(
+      TaskNotFoundException,
+    );
+    expect(tasksRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('CA-UC07-08: rejects completing an already completed task', async () => {
+    const task = makeTask();
+    task.complete();
+    const { service, tasksRepository } = serviceWith(makeEvent(), task);
+    await expect(service.completeTask(eventId, taskId)).rejects.toBeInstanceOf(
+      TaskAlreadyDoneException,
+    );
+    expect(tasksRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('CA-UC07-10: propagates persistence failures', async () => {
+    const { service, tasksRepository } = serviceWith(makeEvent());
+    const persistenceError = new Error('database details');
+    tasksRepository.save.mockRejectedValue(persistenceError);
+    await expect(
+      service.createTask(eventId, {
+        description: 'Reservar ginasio',
+        responsible: null,
+      }),
+    ).rejects.toBe(persistenceError);
   });
 });
