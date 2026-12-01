@@ -14,7 +14,7 @@ A busca no repositório não encontrou nada sobre o UC27 (Decisão A). Foram cri
 
 ## Implementação
 
-A porta `IEventsRepository` ganhou `findPublishedEventById`, implementado nos adaptadores em memória e TypeORM (sem migration, porque a busca é pela chave primária). O `EventsService` ganhou `getEventById`. O controller que já aplica o `EventsExceptionFilter` ganhou `@Get(':eventId')`, com `GetEventParamsDto` (`@IsUUID()`), `GetEventResponseDto` e o mapper `toGetEventResponse`, que lança a nova `EventDataInconsistencyException`. `findEventById`, usado pela divulgação, não mudou.
+A porta `IEventsRepository` ganhou `findPublishedEventById`, implementado nos adaptadores em memória e TypeORM (sem migration, porque a busca é pela chave primária). O `EventsService` ganhou `getEventById`. O controller que já aplica o `EventsExceptionFilter` ganhou `@Get(':eventId')`, com `EventIdParamsDto` (originalmente `GetEventParamsDto`, unificado no UC04) (`@IsUUID()`), `GetEventResponseDto` e o mapper `toGetEventResponse`, que lança a nova `EventDataInconsistencyException`. `findEventById`, usado pela divulgação, não mudou.
 
 Os cenários REST Client ficaram em `http-rest-client/events/uc27-buscar-evento/` e `http-rest-client/containerizado/04-events-buscar-evento.http`. O `run-checks.sh` ganhou o modo `--uc27-readonly`, e as mesmas checagens entraram no modo completo.
 

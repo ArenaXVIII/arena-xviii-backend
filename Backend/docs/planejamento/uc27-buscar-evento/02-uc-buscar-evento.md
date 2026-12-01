@@ -105,7 +105,7 @@ Permitir que qualquer pessoa consulte os dados públicos de **um** evento divulg
 | 2 | Adaptador em memória | `repositories/in-memory-events.repository.ts` |
 | 3 | Adaptador TypeORM (sem migration; busca por chave primária) | `persistence/typeorm-events.repository.ts` |
 | 4 | Service: `getEventById(eventId)` lança `EventNotFoundException` | `services/events.service.ts` |
-| 5 | HTTP: `GetEventParamsDto` (`@IsUUID()`), `GetEventResponseDto`, `toGetEventResponse` (lança `EventDataInconsistencyException`) | `events.controller.ts`, `dtos/`, `mappers/`, `exceptions/` |
+| 5 | HTTP: `EventIdParamsDto` (originalmente `GetEventParamsDto`, unificado no UC04) (`@IsUUID()`), `GetEventResponseDto`, `toGetEventResponse` (lança `EventDataInconsistencyException`) | `events.controller.ts`, `dtos/`, `mappers/`, `exceptions/` |
 | 6 | Testes: service, adaptadores, contrato HTTP, E2E em memória, integração PostgreSQL | `src/**/*.spec.ts`, `test/` |
 | 7 | Coleção REST Client e `run-checks.sh` | `http-rest-client/` |
 

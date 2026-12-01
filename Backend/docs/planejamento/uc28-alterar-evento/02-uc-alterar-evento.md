@@ -109,7 +109,7 @@ Permitir que a Diretoria corrija o **nome** de um evento existente, identificado
 | 1 | Domínio: `Event.rename(newName)` com exceções de domínio `EventNameRequiredException` e `EventNameChangeNotAllowedException`; `name` continua legível como `event.name` | `entities/event.entity.ts`, `common/exceptions/` |
 | 2 | Repository: reaproveitar `findEventById` e `save` (sem operação nova; o filtro de `deletedAt` fica no Service) | — |
 | 3 | Service: `renameEvent(eventId, name)` sem exceções HTTP | `services/events.service.ts` |
-| 4 | HTTP: `UpdateEventParamsDto` (`@IsUUID()`), `UpdateEventDto` (`@IsString()`, `@IsNotEmpty()`), `UpdateEventResponseDto`, `toUpdateEventResponse`, filtro traduz `422`/`409` | `events.controller.ts`, `dtos/`, `mappers/`, `events-exception.filter.ts` |
+| 4 | HTTP: `EventIdParamsDto` (originalmente `UpdateEventParamsDto`, unificado no UC04) (`@IsUUID()`), `UpdateEventDto` (`@IsString()`, `@IsNotEmpty()`), `UpdateEventResponseDto`, `toUpdateEventResponse`, filtro traduz `422`/`409` | `events.controller.ts`, `dtos/`, `mappers/`, `events-exception.filter.ts` |
 | 5 | Testes: domínio, service, contrato HTTP, E2E em memória, PostgreSQL | `src/**/*.spec.ts`, `test/` |
 | 6 | Coleção `.http` e `run-checks.sh` | `http-rest-client/` |
 
