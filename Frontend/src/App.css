@@ -1,0 +1,155 @@
+:root {
+  --color-black: #111827;
+  --color-white: #ffffff;
+  --color-gray-50: #f9fafb;
+  --color-gray-200: #e5e7eb;
+  --color-gray-700: #374151;
+  --color-yellow: #facc15;
+  --color-cyan: #0e7490;
+}
+
+.app-shell {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background: var(--color-gray-50);
+  color: var(--color-black);
+}
+
+.app-container {
+  width: min(100% - 2rem, 72rem);
+  margin-inline: auto;
+}
+
+.app-header {
+  border-bottom: 4px solid var(--color-yellow);
+  background: var(--color-black);
+  color: var(--color-white);
+}
+
+.app-header .app-container {
+  display: flex;
+  min-height: 4.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+}
+
+.app-brand {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+.app-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.app-nav a {
+  border-radius: 0.25rem;
+  color: var(--color-white);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.app-nav a:hover {
+  color: var(--color-yellow);
+}
+
+.app-nav a:focus-visible,
+.login-form button:focus-visible,
+.login-form input:focus-visible {
+  outline: 3px solid var(--color-yellow);
+  outline-offset: 3px;
+}
+
+.app-main {
+  flex: 1;
+  padding-block: clamp(2rem, 6vw, 4rem);
+}
+
+.app-container--narrow {
+  width: min(100%, 34rem);
+  margin-inline: auto;
+}
+
+.page-panel {
+  border: 1px solid var(--color-gray-200);
+  border-top: 4px solid var(--color-cyan);
+  border-radius: 0.5rem;
+  background: var(--color-white);
+  padding: clamp(1.25rem, 4vw, 2rem);
+}
+
+.page-panel h1 {
+  margin: 0;
+  color: var(--color-black);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+}
+
+.page-panel p {
+  margin-block: 0.75rem 0;
+  color: var(--color-gray-700);
+  line-height: 1.6;
+}
+
+.login-form {
+  display: grid;
+  gap: 1rem;
+  margin-block-start: 1.5rem;
+}
+
+.login-form label {
+  display: grid;
+  gap: 0.4rem;
+  color: var(--color-black);
+  font-weight: 600;
+}
+
+.login-form input {
+  width: 100%;
+  min-height: 2.75rem;
+  border: 1px solid #9ca3af;
+  border-radius: 0.35rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.login-form input:focus-visible {
+  outline-color: var(--color-cyan);
+}
+
+.login-form button {
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: var(--color-yellow);
+  color: var(--color-black);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.login-form button:hover {
+  background: #eab308;
+}
+
+.login-form [role='status'] {
+  margin: 0;
+  color: var(--color-gray-700);
+}
+
+@media (max-width: 480px) {
+  .app-container {
+    width: min(100% - 1.5rem, 72rem);
+  }
+
+  .app-header .app-container {
+    align-items: flex-start;
+    flex-direction: column;
+    justify-content: center;
+    padding-block: 0.9rem;
+  }
+}
