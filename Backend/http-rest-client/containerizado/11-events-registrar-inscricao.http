@@ -1,0 +1,20 @@
+@baseUrl = http://localhost:3000
+# Somente cenarios que NAO gravam.
+
+### CA-UC05-06 - eventId nao UUID -> esperado: 400 Bad Request
+POST {{baseUrl}}/events/abc/tickets
+Content-Type: application/json
+
+{ "name": "Ana", "email": "ana@example.com" }
+
+### CA-UC05-02 - Evento inexistente -> esperado: 404 Not Found
+POST {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/tickets
+Content-Type: application/json
+
+{ "name": "Ana", "email": "ana@example.com" }
+
+### CA-UC05-06 - E-mail invalido -> esperado: 400 Bad Request
+POST {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/tickets
+Content-Type: application/json
+
+{ "name": "Ana", "email": "invalido" }

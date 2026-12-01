@@ -13,6 +13,8 @@ http-rest-client/
 │   │   └── test-scenarios.http
 │   ├── uc04-iniciar-vendas/
 │   │   └── test-scenarios.http
+│   ├── uc05-registrar-inscricao/
+│   │   └── test-scenarios.http
 │   ├── uc08-remarcar-evento/
 │   │   └── test-scenarios.http
 │   ├── uc09-cancelar-evento/
@@ -40,6 +42,7 @@ http-rest-client/
     ├── 08-events-remarcar-evento.http
     ├── 09-events-cancelar-evento.http
     ├── 10-events-registrar-realizacao.http
+    ├── 11-events-registrar-inscricao.http
     ├── README.md
     └── run-checks.sh
 ```
@@ -51,8 +54,9 @@ http-rest-client/
 - Os arquivos `.http` são documentação manual e não fazem asserções.
 - O encadeamento `# @name criarEvento` foi criado no cenário containerizado.
 - Nenhuma credencial foi versionada.
-- A coleção agora contém 27 arquivos, incluindo 25 `.http`; todos os arquivos `.http` declaram a base `http://localhost:3000` e cada requisição possui título com status esperado.
+- A coleção agora contém 29 arquivos, incluindo 27 `.http`; todos os arquivos `.http` declaram a base `http://localhost:3000` e cada requisição possui título com status esperado.
 - Os arquivos preexistentes do UC03 foram movidos sem alteração textual para `events/uc03-divulgar-evento/`, sem stage; o UC26 tem uma subpasta própria.
 - O cenário containerizado `03-events-listar-eventos.http` e a opção somente leitura `run-checks.sh --uc26-readonly` exercitam o contrato de GET sem gravações. O UC27 acrescentou `04-events-buscar-evento.http` e `run-checks.sh --uc27-readonly`; o UC28, `05-events-alterar-evento.http` e `run-checks.sh --uc28-readonly`.
 - O UC10 acrescentou `10-events-registrar-realizacao.http` e `run-checks.sh --uc10-readonly`; ambos verificam somente erros sem alterar dados.
+- O UC05 acrescentou `11-events-registrar-inscricao.http` e `run-checks.sh --uc05-readonly`; ambos verificam somente erros sem criar ingressos.
 - `run-checks.sh` permanece com LF (`i/lf`, `w/lf`) e modo Git `100755`.

@@ -1,0 +1,21 @@
+@baseUrl = http://localhost:3000
+# Sucesso cria um ingresso. Use apenas um evento com vendas abertas e
+# autorizado para teste; configure eventId no ambiente do REST Client.
+
+### CA-UC05-05 - Dados obrigatorios ausentes -> esperado: 422
+POST {{baseUrl}}/events/{{eventId}}/tickets
+Content-Type: application/json
+
+{}
+
+### CA-UC05-06 - E-mail em formato invalido -> esperado: 400
+POST {{baseUrl}}/events/{{eventId}}/tickets
+Content-Type: application/json
+
+{ "name": "Ana Pessoa", "email": "invalido" }
+
+### CA-UC05-01 - Registrar ingresso -> esperado: 201 Created, status pending
+POST {{baseUrl}}/events/{{eventId}}/tickets
+Content-Type: application/json
+
+{ "name": "Ana Pessoa", "email": "ana@example.com" }

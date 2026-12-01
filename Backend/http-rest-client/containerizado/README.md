@@ -1,4 +1,4 @@
-# Verificacao HTTP containerizada - UC02, UC03, UC04, UC08, UC09, UC10, UC26, UC27 e UC28
+# Verificacao HTTP containerizada - UC02, UC03, UC04, UC05, UC08, UC09, UC10, UC26, UC27 e UC28
 
 ## Finalidade
 
@@ -10,11 +10,12 @@ Esta colecao verifica a API ARENA XVIII em execucao na porta publicada `3000`. O
 - Bash com `curl`, `iconv`, `base64` e `tr`.
 - No Windows/WSL, `powershell.exe` disponivel para os comandos Docker Compose.
 - Serviço `api` e banco `postgres` ativos.
-- Migrations `CreateEventsTable1794873600000` e `AddTicketSalesToEvents1796342400000` aplicadas
-  `AddRescheduleReasonToEvents1796428800000` (UC08) e
-  `AddCancellationReasonToEvents1796515200000` (UC09)
-  (a segunda chegou com a revisao do UC04 em 2026-12-01; sem elas a checagem
-  "nenhuma migration pendente" do modo completo falha).
+- Migrations `CreateEventsTable1794873600000`,
+  `AddTicketSalesToEvents1796342400000` (revisao do UC04 em 2026-12-01),
+  `AddRescheduleReasonToEvents1796428800000` (UC08),
+  `AddCancellationReasonToEvents1796515200000` (UC09) e
+  `CreateTicketsTable1796601600000` (UC05) aplicadas. Sem elas, a checagem
+  "nenhuma migration pendente" do modo completo falha.
 - UC10 nao adiciona migration: o status `held` ja existe no enum persistido.
 
 ```bash
@@ -37,7 +38,8 @@ docker compose ps
 | `08-events-remarcar-evento.http` | Erros da remarcacao do UC08 (nao gravam) |
 | `09-events-cancelar-evento.http` | Erros do cancelamento do UC09 (nao gravam) |
 | `10-events-registrar-realizacao.http` | Erros do registro da realizacao do UC10 (nao gravam) |
-| `run-checks.sh` | Assercoes automatizadas UC03/UC10/UC26/UC27/UC28 e durabilidade |
+| `11-events-registrar-inscricao.http` | Erros do registro de ingresso do UC05 (nao gravam) |
+| `run-checks.sh` | Assercoes automatizadas UC03/UC05/UC10/UC26/UC27/UC28 e durabilidade |
 
 ### Verificacao do UC09
 
@@ -58,6 +60,17 @@ bash http-rest-client/containerizado/run-checks.sh --uc10-readonly
 Envia `PATCH /events/:eventId/held` para `eventId` nao UUID (`400`) e evento
 inexistente (`404`). No modo completo, tambem tenta registrar como realizado o
 evento criado pelo script, que esta `planned` (`409`): nada e gravado.
+
+### Verificacao do UC05
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc05-readonly
+```
+
+Envia `POST /events/:eventId/tickets` para `eventId` nao UUID (`400`), evento
+inexistente (`404`) e e-mail invalido (`400`). No modo completo, tambem tenta
+registrar ingresso no evento criado pelo script, que esta `planned` (`409`):
+nada e gravado.
 
 ### Verificacao do UC08
 

@@ -14,6 +14,7 @@ UC04_READONLY=0
 UC08_READONLY=0
 UC09_READONLY=0
 UC10_READONLY=0
+UC05_READONLY=0
 pass=0
 fail=0
 
@@ -35,6 +36,8 @@ elif [ "${1:-}" = "--uc09-readonly" ]; then
   UC09_READONLY=1
 elif [ "${1:-}" = "--uc10-readonly" ]; then
   UC10_READONLY=1
+elif [ "${1:-}" = "--uc05-readonly" ]; then
+  UC05_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -189,6 +192,11 @@ put_status() {
     -X PUT -H 'Content-Type: application/json' -d "$2" "$1"
 }
 
+post_status() {
+  curl --silent --show-error --max-time 10 -o /dev/null -w '%{http_code}' \
+    -X POST -H 'Content-Type: application/json' -d "$2" "$1"
+}
+
 UC02_VALID_PLANNING='{"date":"2026-11-24T18:00:00.000Z","location":"Ginasio UTFPR","budget":5000,"responsibles":["Diretoria"],"activities":["Futsal"]}'
 
 # Checagens UC02 que nao gravam: todas falham antes de chegar ao save.
@@ -233,6 +241,16 @@ uc10_readonly_checks() {
   check 'UC10 evento inexistente 404' '404' "$(patch_status "$unknown" '{}')"
 }
 
+uc05_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/tickets"
+  check 'UC05 eventId nao UUID 400' '400' \
+    "$(post_status "$BASE/events/abc/tickets" '{"name":"Ana","email":"ana@example.com"}')"
+  check 'UC05 evento inexistente 404' '404' \
+    "$(post_status "$unknown" '{"name":"Ana","email":"ana@example.com"}')"
+  check 'UC05 e-mail invalido 400' '400' \
+    "$(post_status "$unknown" '{"name":"Ana","email":"invalido"}')"
+}
+
 if [ "$UC09_READONLY" -eq 1 ]; then
   printf 'UC09 - VERIFICACAO SEM GRAVACAO\n'
   uc09_readonly_checks
@@ -244,6 +262,14 @@ fi
 if [ "$UC10_READONLY" -eq 1 ]; then
   printf 'UC10 - VERIFICACAO SEM GRAVACAO\n'
   uc10_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC05_READONLY" -eq 1 ]; then
+  printf 'UC05 - VERIFICACAO SEM GRAVACAO\n'
+  uc05_readonly_checks
   printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
   [ "$fail" -eq 0 ]
   exit $?
@@ -541,6 +567,14 @@ uc10_readonly_checks
 if [ "$id_valid" = 'válido' ]; then
   check 'UC10 evento fora de organizacao 409' '409' \
     "$(patch_status "$BASE/events/$created_id/held" '{}')"
+fi
+
+# UC05: o evento criado esta planned e nao aceita ingressos; nada e gravado.
+printf '\nCASO DE USO - UC05 REGISTRAR INGRESSO\n'
+uc05_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC05 evento fora de organizacao 409' '409' \
+    "$(post_status "$BASE/events/$created_id/tickets" '{"name":"Ana","email":"ana@example.com"}')"
 fi
 
 printf '\nCASO DE USO - LISTAGEM UC26\n'
