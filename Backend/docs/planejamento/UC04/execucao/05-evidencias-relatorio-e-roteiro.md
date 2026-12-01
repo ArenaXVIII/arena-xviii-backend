@@ -53,3 +53,5 @@ Testes executados e passando: entidade `src/modules/events/entities/event-start-
 | API `NODE_ENV=test` (porta 3006) | `--uc04-readonly` 4/4; `--uc02` 4/4; `--uc28` 5/5; `--uc27` 4/4; `--uc26` 15/15; manual: `{}` → 422 com `missingFields`, corpo válido → 200 com preço e prazo |
 
 **Observação de ambiente (2026-12-01):** nesta máquina há um PostgreSQL nativo do Windows escutando em `0.0.0.0:5432`. Conexões do host em `localhost:5432` (por exemplo `pnpm migration:run`, `pnpm start:dev`) chegam a ele, não ao contêiner `arenaxviii-postgres`, e falham com `auth_failed`. Por isso a migration foi aplicada de dentro da rede do Docker. Para usar o banco do contêiner a partir do host, pare o serviço nativo ou mude a porta publicada do contêiner.
+
+**Atualização (2026-12-01):** a estudante parou o serviço `postgresql-x64-17` e o deixou em início Manual. Com a porta 5432 livre, `pnpm migration:show` executado no host passou a alcançar o contêiner e listou as duas migrations como aplicadas.
