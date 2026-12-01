@@ -23,6 +23,7 @@ import { EventPlanningIncompleteException } from '../../../common/exceptions/eve
 import { EventPlanningMissingFieldsException } from '../../../common/exceptions/event-planning-missing-fields.exception.js';
 import { EventPlanningNotAllowedException } from '../../../common/exceptions/event-planning-not-allowed.exception.js';
 import { EventRescheduleRequiresNewDateException } from '../../../common/exceptions/event-reschedule-requires-new-date.exception.js';
+import { EventTasksNotAllowedException } from '../../../common/exceptions/event-tasks-not-allowed.exception.js';
 
 const RENAME_BLOCKED_STATUSES: ReadonlySet<EventStatus> = new Set([
   EventStatus.CANCELLED,
@@ -270,6 +271,12 @@ export class Event {
 
     if (now.getTime() > this._salesDeadline.getTime()) {
       throw new EventTicketSalesClosedException();
+    }
+  }
+
+  public assertTasksAllowed(): void {
+    if (this.status !== EventStatus.IN_ORGANIZATION) {
+      throw new EventTasksNotAllowedException();
     }
   }
 

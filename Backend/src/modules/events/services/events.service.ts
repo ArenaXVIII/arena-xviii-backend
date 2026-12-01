@@ -34,6 +34,13 @@ import {
 import { TicketNotFoundException } from '../../../common/exceptions/ticket-not-found.exception.js';
 import { EventTicketRegistrationNotAllowedException } from '../../../common/exceptions/event-ticket-registration-not-allowed.exception.js';
 import { ConfirmTicketResponseDto } from '../dtos/confirm-ticket-response.dto.js';
+import { Task } from '../entities/task.entity.js';
+import { TaskResponseDto } from '../dtos/task-response.dto.js';
+import {
+  TASKS_REPOSITORY,
+  type ITasksRepository,
+} from '../repositories/tasks.repository.interface.js';
+import { TaskNotFoundException } from '../../../common/exceptions/task-not-found.exception.js';
 
 @Injectable()
 export class EventsService {
@@ -43,6 +50,9 @@ export class EventsService {
     @Optional()
     @Inject(TICKETS_REPOSITORY)
     private readonly ticketsRepository?: ITicketsRepository,
+    @Optional()
+    @Inject(TASKS_REPOSITORY)
+    private readonly tasksRepository?: ITasksRepository,
   ) {}
 
   async createEvent(name: string): Promise<CreateEventResponseDto> {
@@ -195,6 +205,42 @@ export class EventsService {
     );
   }
 
+  async createTask(
+    eventId: string,
+    input: { description: string | null; responsible: string | null },
+  ): Promise<TaskResponseDto> {
+    const event = await this.findTaskEvent(eventId);
+    event.assertTasksAllowed();
+
+    const task = Task.create(eventId, input.description, input.responsible);
+    return this.toTaskResponse(await this.getTasksRepository().save(task));
+  }
+
+  async listTasks(eventId: string): Promise<TaskResponseDto[]> {
+    const event = await this.findTaskEvent(eventId);
+    event.assertTasksAllowed();
+
+    const tasks = await this.getTasksRepository().listByEventId(eventId);
+    return tasks.map((task) => this.toTaskResponse(task));
+  }
+
+  async completeTask(
+    eventId: string,
+    taskId: string,
+  ): Promise<TaskResponseDto> {
+    const event = await this.findTaskEvent(eventId);
+    event.assertTasksAllowed();
+
+    const repository = this.getTasksRepository();
+    const task = await repository.findById(taskId);
+    if (!task || task.eventId !== eventId) {
+      throw new TaskNotFoundException();
+    }
+
+    task.complete();
+    return this.toTaskResponse(await repository.save(task));
+  }
+
   async rescheduleEvent(
     eventId: string,
     reason: string | null,
@@ -298,5 +344,32 @@ export class EventsService {
       throw new Error('Ticket repository is not configured.');
     }
     return this.ticketsRepository;
+  }
+
+  private async findTaskEvent(eventId: string): Promise<Event> {
+    const event = await this.eventsRepository.findEventById(eventId);
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundException();
+    }
+    return event;
+  }
+
+  private getTasksRepository(): ITasksRepository {
+    if (!this.tasksRepository) {
+      throw new Error('Task repository is not configured.');
+    }
+    return this.tasksRepository;
+  }
+
+  private toTaskResponse(task: Task): TaskResponseDto {
+    return new TaskResponseDto(
+      task.taskId,
+      task.eventId,
+      task.description,
+      task.responsible,
+      task.getStatus(),
+      task.createdAt,
+      task.getUpdatedAt(),
+    );
   }
 }

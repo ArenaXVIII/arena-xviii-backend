@@ -30,6 +30,10 @@ import { EventTicketSalesClosedException } from '../../common/exceptions/event-t
 import { TicketParticipantMissingFieldsException } from '../../common/exceptions/ticket-participant-missing-fields.exception.js';
 import { TicketNotFoundException } from '../../common/exceptions/ticket-not-found.exception.js';
 import { TicketAlreadyConfirmedException } from '../../common/exceptions/ticket-already-confirmed.exception.js';
+import { EventTasksNotAllowedException } from '../../common/exceptions/event-tasks-not-allowed.exception.js';
+import { TaskDescriptionRequiredException } from '../../common/exceptions/task-description-required.exception.js';
+import { TaskNotFoundException } from '../../common/exceptions/task-not-found.exception.js';
+import { TaskAlreadyDoneException } from '../../common/exceptions/task-already-done.exception.js';
 
 @Catch(
   EventNotFoundException,
@@ -57,6 +61,10 @@ import { TicketAlreadyConfirmedException } from '../../common/exceptions/ticket-
   TicketParticipantMissingFieldsException,
   TicketNotFoundException,
   TicketAlreadyConfirmedException,
+  EventTasksNotAllowedException,
+  TaskDescriptionRequiredException,
+  TaskNotFoundException,
+  TaskAlreadyDoneException,
 )
 export class EventsExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -65,6 +73,7 @@ export class EventsExceptionFilter implements ExceptionFilter {
     if (
       exception instanceof EventNotFoundException ||
       exception instanceof TicketNotFoundException
+      || exception instanceof TaskNotFoundException
     ) {
       response.status(HttpStatus.NOT_FOUND).json({
         statusCode: HttpStatus.NOT_FOUND,
@@ -86,6 +95,8 @@ export class EventsExceptionFilter implements ExceptionFilter {
       || exception instanceof EventTicketRegistrationNotAllowedException
       || exception instanceof EventTicketSalesClosedException
       || exception instanceof TicketAlreadyConfirmedException
+      || exception instanceof EventTasksNotAllowedException
+      || exception instanceof TaskAlreadyDoneException
     ) {
       response.status(HttpStatus.CONFLICT).json({
         statusCode: HttpStatus.CONFLICT,
@@ -115,6 +126,7 @@ export class EventsExceptionFilter implements ExceptionFilter {
       exception instanceof EventInvalidSalesDeadlineException ||
       exception instanceof EventRescheduleRequiresNewDateException ||
       exception instanceof TicketParticipantMissingFieldsException
+      || exception instanceof TaskDescriptionRequiredException
     ) {
       response.status(HttpStatus.UNPROCESSABLE_ENTITY).json({
         statusCode: HttpStatus.UNPROCESSABLE_ENTITY,

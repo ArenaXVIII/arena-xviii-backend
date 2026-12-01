@@ -12,13 +12,17 @@ import { TypeOrmTicketsRepository } from './persistence/typeorm-tickets.reposito
 import { EventsService } from './services/events.service.js';
 import { InMemoryTicketsRepository } from './repositories/in-memory-tickets.repository.js';
 import { TICKETS_REPOSITORY } from './repositories/tickets.repository.interface.js';
+import { TaskOrmEntity } from './persistence/task.orm-entity.js';
+import { TypeOrmTasksRepository } from './persistence/typeorm-tasks.repository.js';
+import { InMemoryTasksRepository } from './repositories/in-memory-tasks.repository.js';
+import { TASKS_REPOSITORY } from './repositories/tasks.repository.interface.js';
 
 const isTestRuntime = process.env.NODE_ENV === 'test';
 
 @Module({
   imports: isTestRuntime
     ? []
-    : [TypeOrmModule.forFeature([EventOrmEntity, TicketOrmEntity])],
+    : [TypeOrmModule.forFeature([EventOrmEntity, TicketOrmEntity, TaskOrmEntity])],
   controllers: [EventsController, CreateEventsController],
   providers: [
     EventsService,
@@ -34,6 +38,11 @@ const isTestRuntime = process.env.NODE_ENV === 'test';
             provide: TICKETS_REPOSITORY,
             useExisting: InMemoryTicketsRepository,
           },
+          InMemoryTasksRepository,
+          {
+            provide: TASKS_REPOSITORY,
+            useExisting: InMemoryTasksRepository,
+          },
         ]
       : [
           TypeOrmEventsRepository,
@@ -45,6 +54,11 @@ const isTestRuntime = process.env.NODE_ENV === 'test';
           {
             provide: TICKETS_REPOSITORY,
             useExisting: TypeOrmTicketsRepository,
+          },
+          TypeOrmTasksRepository,
+          {
+            provide: TASKS_REPOSITORY,
+            useExisting: TypeOrmTasksRepository,
           },
         ]),
     EventsExceptionFilter,

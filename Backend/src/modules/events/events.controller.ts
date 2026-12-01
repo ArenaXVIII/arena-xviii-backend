@@ -35,6 +35,9 @@ import { RegisterTicketDto } from './dtos/register-ticket.dto.js';
 import { toRegisterTicketResponse } from './mappers/register-ticket-response.mapper.js';
 import { TicketIdParamsDto } from './dtos/ticket-id-params.dto.js';
 import { toConfirmTicketResponse } from './mappers/confirm-ticket-response.mapper.js';
+import { CreateTaskDto } from './dtos/create-task.dto.js';
+import { TaskIdParamsDto } from './dtos/task-id-params.dto.js';
+import { toTaskResponse } from './mappers/task-response.mapper.js';
 
 @Controller('events')
 @UseFilters(EventsExceptionFilter)
@@ -126,6 +129,36 @@ export class EventsController {
       ticketParams.ticketId,
     );
     return toConfirmTicketResponse(response);
+  }
+
+  @Post(':eventId/tasks')
+  async createTask(
+    @Param() params: EventIdParamsDto,
+    @Body() body: CreateTaskDto,
+  ) {
+    const response = await this.eventsService.createTask(params.eventId, {
+      description: body?.description ?? null,
+      responsible: body?.responsible ?? null,
+    });
+    return toTaskResponse(response);
+  }
+
+  @Get(':eventId/tasks')
+  async listTasks(@Param() params: EventIdParamsDto) {
+    const response = await this.eventsService.listTasks(params.eventId);
+    return response.map(toTaskResponse);
+  }
+
+  @Patch(':eventId/tasks/:taskId/done')
+  async completeTask(
+    @Param() eventParams: EventIdParamsDto,
+    @Param() taskParams: TaskIdParamsDto,
+  ) {
+    const response = await this.eventsService.completeTask(
+      eventParams.eventId,
+      taskParams.taskId,
+    );
+    return toTaskResponse(response);
   }
 
   @Patch(':eventId/reschedule')

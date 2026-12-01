@@ -8,6 +8,7 @@ import { AddTicketSalesToEvents1796342400000 } from './database/migrations/17963
 import { AddRescheduleReasonToEvents1796428800000 } from './database/migrations/1796428800000-add-reschedule-reason-to-events.js';
 import { AddCancellationReasonToEvents1796515200000 } from './database/migrations/1796515200000-add-cancellation-reason-to-events.js';
 import { CreateTicketsTable1796601600000 } from './database/migrations/1796601600000-create-tickets-table.js';
+import { CreateEventTasksTable1796688000000 } from './database/migrations/1796688000000-create-event-tasks-table.js';
 import { EventsModule } from './modules/events/events.module.js';
 
 const isTestRuntime = process.env.NODE_ENV === 'test';
@@ -44,6 +45,7 @@ function requiredEnvironmentVariable(name: string): string {
         AddRescheduleReasonToEvents1796428800000,
         AddCancellationReasonToEvents1796515200000,
         CreateTicketsTable1796601600000,
+        CreateEventTasksTable1796688000000,
       ],
             }),
           }),
