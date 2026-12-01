@@ -4,6 +4,7 @@ import { EventInvalidBudgetException } from '../../../common/exceptions/event-in
 import { EventNameChangeNotAllowedException } from '../../../common/exceptions/event-name-change-not-allowed.exception.js';
 import { EventNameRequiredException } from '../../../common/exceptions/event-name-required.exception.js';
 import { EventAlreadyPublishedException } from '../../../common/exceptions/event-already-published.exception.js';
+import { EventNotPublishedException } from '../../../common/exceptions/event-not-published.exception.js';
 import { EventNotPlannedException } from '../../../common/exceptions/event-not-planned.exception.js';
 import { EventPlanningIncompleteException } from '../../../common/exceptions/event-planning-incomplete.exception.js';
 import { EventPlanningMissingFieldsException } from '../../../common/exceptions/event-planning-missing-fields.exception.js';
@@ -177,6 +178,17 @@ export class Event {
     }
 
     this._name = normalizedName;
+    this.updatedAt = new Date();
+  }
+
+  // Caso de uso: Iniciar Vendas/Inscricoes (UC04)
+  public startSales(): void {
+    // RN-UC04-01: somente Divulgado -> Em Organizacao
+    if (this.status !== EventStatus.PUBLISHED) {
+      throw new EventNotPublishedException();
+    }
+
+    this.status = EventStatus.IN_ORGANIZATION;
     this.updatedAt = new Date();
   }
 

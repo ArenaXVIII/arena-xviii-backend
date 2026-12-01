@@ -13,6 +13,7 @@ import { EventInvalidBudgetException } from '../../common/exceptions/event-inval
 import { EventPlanningMissingFieldsException } from '../../common/exceptions/event-planning-missing-fields.exception.js';
 import { EventPlanningNotAllowedException } from '../../common/exceptions/event-planning-not-allowed.exception.js';
 import { EventRescheduleRequiresNewDateException } from '../../common/exceptions/event-reschedule-requires-new-date.exception.js';
+import { EventNotPublishedException } from '../../common/exceptions/event-not-published.exception.js';
 import { EventNotPlannedException } from '../../common/exceptions/event-not-planned.exception.js';
 import { EventPlanningIncompleteException } from '../../common/exceptions/event-planning-incomplete.exception.js';
 
@@ -24,6 +25,7 @@ import { EventPlanningIncompleteException } from '../../common/exceptions/event-
   EventNameRequiredException,
   EventNameChangeNotAllowedException,
   EventPlanningNotAllowedException,
+  EventNotPublishedException,
   EventPlanningMissingFieldsException,
   EventInvalidBudgetException,
   EventRescheduleRequiresNewDateException,
@@ -44,7 +46,8 @@ export class EventsExceptionFilter implements ExceptionFilter {
       exception instanceof EventAlreadyPublishedException ||
       exception instanceof EventNotPlannedException ||
       exception instanceof EventNameChangeNotAllowedException ||
-      exception instanceof EventPlanningNotAllowedException
+      exception instanceof EventPlanningNotAllowedException ||
+      exception instanceof EventNotPublishedException
     ) {
       response.status(HttpStatus.CONFLICT).json({
         statusCode: HttpStatus.CONFLICT,

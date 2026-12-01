@@ -9,6 +9,7 @@ import {
 } from '../repositories/events.repository.interface.js';
 import { EventNotFoundException } from '../../../common/exceptions/event-not-found.exception.js';
 import { Event, type EventPlanningData } from '../entities/event.entity.js';
+import { StartSalesResponseDto } from '../dtos/start-sales-response.dto.js';
 import { DefinePlanningResponseDto } from '../dtos/define-planning-response.dto.js';
 import { PublishEventResponseDto } from '../dtos/publish-event-response.dto.js';
 import { CreateEventResponseDto } from '../dtos/create-event-response.dto.js';
@@ -68,6 +69,24 @@ export class EventsService {
       savedEvent.getStatus(),
       savedEvent.getUpdatedAt(),
       'Evento divulgado com sucesso.',
+    );
+  }
+
+  async startSales(eventId: string): Promise<StartSalesResponseDto> {
+    const event = await this.eventsRepository.findEventById(eventId);
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundException();
+    }
+
+    event.startSales();
+
+    const savedEvent = await this.eventsRepository.save(event);
+
+    return new StartSalesResponseDto(
+      savedEvent.eventId,
+      savedEvent.getStatus(),
+      savedEvent.getUpdatedAt(),
+      'Vendas/inscrições iniciadas com sucesso.',
     );
   }
 
