@@ -630,4 +630,64 @@ describe('Events PostgreSQL persistence', () => {
       await queryRunner.release();
     }
   });
+
+  it('UC05: stores a pending ticket with its event inside the test transaction', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const eventRepository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const now = new Date();
+      const event = new Event(
+        randomUUID(),
+        'UC05 open for tickets',
+        EventStatus.IN_ORGANIZATION,
+        new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000),
+        'Ginásio UTFPR',
+        5000,
+        ['Diretoria'],
+        ['Futsal'],
+        now,
+        now,
+        null,
+        25,
+        new Date(now.getTime() + 24 * 60 * 60 * 1000),
+      );
+      await eventRepository.save(event);
+
+      const ticketId = randomUUID();
+      await queryRunner.query(
+        `INSERT INTO "tickets" ("ticketId", "eventId", "name", "email", "status", "paymentAmount", "createdAt", "updatedAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [
+          ticketId,
+          event.eventId,
+          'Ana Pessoa',
+          'ana@example.com',
+          'pending',
+          null,
+          now,
+          now,
+        ],
+      );
+
+      const [row] = await queryRunner.query(
+        'SELECT * FROM "tickets" WHERE "ticketId" = $1',
+        [ticketId],
+      );
+      expect(row.eventId).toBe(event.eventId);
+      expect(row.status).toBe('pending');
+      expect(row.paymentAmount).toBeNull();
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
 });
