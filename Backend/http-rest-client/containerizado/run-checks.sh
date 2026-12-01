@@ -17,6 +17,7 @@ UC10_READONLY=0
 UC05_READONLY=0
 UC06_READONLY=0
 UC07_READONLY=0
+UC11_READONLY=0
 pass=0
 fail=0
 
@@ -44,6 +45,8 @@ elif [ "${1:-}" = "--uc06-readonly" ]; then
   UC06_READONLY=1
 elif [ "${1:-}" = "--uc07-readonly" ]; then
   UC07_READONLY=1
+elif [ "${1:-}" = "--uc11-readonly" ]; then
+  UC11_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -241,6 +244,16 @@ uc09_readonly_checks() {
   check 'UC09 motivo nao string 400' '400' "$(patch_status "$unknown" '{"reason":1}')"
 }
 
+uc11_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/financial-closing"
+  check 'UC11 eventId nao UUID 400' '400' \
+    "$(post_status "$BASE/events/abc/financial-closing" '{"expensesTotal":0}')"
+  check 'UC11 evento inexistente 404' '404' \
+    "$(post_status "$unknown" '{"expensesTotal":0}')"
+  check 'UC11 despesas com tipo invalido 400' '400' \
+    "$(post_status "$unknown" '{"expensesTotal":"10.00"}')"
+}
+
 uc10_readonly_checks() {
   local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/held"
   check 'UC10 eventId nao UUID 400' '400' "$(patch_status "$BASE/events/abc/held" '{}')"
@@ -277,6 +290,14 @@ uc07_readonly_checks() {
 if [ "$UC09_READONLY" -eq 1 ]; then
   printf 'UC09 - VERIFICACAO SEM GRAVACAO\n'
   uc09_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC11_READONLY" -eq 1 ]; then
+  printf 'UC11 - VERIFICACAO SEM GRAVACAO\n'
+  uc11_readonly_checks
   printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
   [ "$fail" -eq 0 ]
   exit $?
@@ -598,6 +619,14 @@ uc09_readonly_checks
 if [ "$id_valid" = 'válido' ]; then
   check 'UC09 evento fora de organizacao 409' '409' \
     "$(patch_status "$BASE/events/$created_id/cancel" '{"reason":"budget"}')"
+fi
+
+# UC11: o evento criado esta planned e nao pode ser fechado; nada e gravado.
+printf '\nCASO DE USO - UC11 FECHAMENTO FINANCEIRO\n'
+uc11_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC11 evento fora de held 409' '409' \
+    "$(post_status "$BASE/events/$created_id/financial-closing" '{"expensesTotal":0}')"
 fi
 
 # UC10: o evento criado esta planned e sua data nao foi alcancada; nada e gravado.

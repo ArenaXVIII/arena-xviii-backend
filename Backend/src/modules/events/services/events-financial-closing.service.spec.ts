@@ -2,6 +2,8 @@ import { EventStatus } from '../../../common/enum/event-status.enum.js';
 import { TicketStatus } from '../../../common/enum/ticket-status.enum.js';
 import { EventHasPendingTicketsException } from '../../../common/exceptions/event-has-pending-tickets.exception.js';
 import { EventNotFoundException } from '../../../common/exceptions/event-not-found.exception.js';
+import { EventFinancialClosingNotAllowedException } from '../../../common/exceptions/event-financial-closing-not-allowed.exception.js';
+import { EventFinancialDataIncompleteException } from '../../../common/exceptions/event-financial-data-incomplete.exception.js';
 import { Event } from '../entities/event.entity.js';
 import { Ticket } from '../entities/ticket.entity.js';
 import { EventsService } from './events.service.js';
@@ -87,6 +89,29 @@ describe('Financial closing service (UC11)', () => {
     expect(eventRepository.save).not.toHaveBeenCalled();
   });
 
+  it('CA-UC11-06: rejects confirmed tickets without a recorded payment', async () => {
+    const event = makeEvent();
+    const { service, eventRepository } = setup(event, [
+      makeTicket(
+        '00000000-0000-4000-8000-000000000114',
+        TicketStatus.CONFIRMED,
+        null,
+      ),
+    ]);
+    await expect(
+      service.closeEventFinancially(eventId, 0),
+    ).rejects.toBeInstanceOf(EventFinancialDataIncompleteException);
+    expect(event.getStatus()).toBe(EventStatus.HELD);
+    expect(eventRepository.save).not.toHaveBeenCalled();
+  });
+
+  it('CA-UC11-02: closes with zero revenue when there are no tickets', async () => {
+    const { service } = setup(makeEvent());
+    const result = await service.closeEventFinancially(eventId, 0);
+    expect(result.ticketRevenue).toBe(0);
+    expect(result.financialResult).toBe(0);
+  });
+
   it('CA-UC11-05: rejects missing and non-held events', async () => {
     const missing = setup(null);
     await expect(
@@ -96,7 +121,7 @@ describe('Financial closing service (UC11)', () => {
     const inOrganization = setup(makeEvent(EventStatus.IN_ORGANIZATION));
     await expect(
       inOrganization.service.closeEventFinancially(eventId, 0),
-    ).rejects.toBeInstanceOf(Error);
+    ).rejects.toBeInstanceOf(EventFinancialClosingNotAllowedException);
     expect(
       inOrganization.ticketRepository.listByEventId,
     ).not.toHaveBeenCalled();

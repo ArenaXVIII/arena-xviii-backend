@@ -102,4 +102,16 @@ describe('Financial closing API (e2e, UC11)', () => {
     expect(stored?.getStatus()).toBe(EventStatus.HELD);
     expect(stored?.financialResult).toBeNull();
   });
+
+  it('CA-UC11-03: missing expenses do not close the event', async () => {
+    const server = app.getHttpServer();
+    const eventId = await createHeldEvent(0);
+    await request(server)
+      .post(`/events/${eventId}/financial-closing`)
+      .send({})
+      .expect(422);
+    const stored = await eventsRepository.findEventById(eventId);
+    expect(stored?.getStatus()).toBe(EventStatus.HELD);
+    expect(stored?.financialResult).toBeNull();
+  });
 });
