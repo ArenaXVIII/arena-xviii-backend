@@ -1,8 +1,8 @@
 # Como registrar uma prova: a tabela de cobertura
 
 > **Público:** estudantes de Ciência da Computação com Git e GitHub em nível básico, que vão trabalhar um caso de uso do próprio domínio com ajuda de um assistente de IA (inteligência artificial).
-> **Documento de apoio de:** [`uc-alterar.md`](./uc-alterar.md), o prompt do UC15 (Alterar Produto). O método vale para qualquer caso de uso; o UC15 é o exemplo desta execução.
-> **Continua:** [`uc-buscar-por-que-este-metodo.md`](../uc-14/uc-buscar-por-que-este-metodo.md). Lá você viu **por que** afirmações sem prova são um problema. Aqui você aprende **como** se escreve uma prova que outra pessoa consegue conferir.
+> **Documento de apoio de:** [`uc-alterar.md`](./uc-alterar.md), o prompt de alteração adaptado ao ARENA XVIII (UC28 — Alterar Evento, código proposto). O método vale para qualquer caso de uso; no curso, o exemplo era o UC15 — Alterar Produto, do projeto CeliLac.
+> **Continua:** [`uc-buscar-por-que-este-metodo.md`](../uc27-buscar-evento/uc-buscar-por-que-este-metodo.md). Lá você viu **por que** afirmações sem prova são um problema. Aqui você aprende **como** se escreve uma prova que outra pessoa consegue conferir.
 > **Você vai:** conhecer a tabela de cobertura, as regras para preenchê-la, a forma de registrar o que **não** será feito e **a estrutura de documentação que vai criar** no seu repositório.
 
 ---
@@ -22,7 +22,7 @@ Um número não tem onde ser conferido. Uma **lista** tem: para cada item, o que
 
 ## 3. Antes de ler adiante: tente você
 
-Use a especificação do caso de uso que você vai trabalhar (nesta execução, o UC15, "Alterar Produto"; no seu projeto, o seu caso). Em cinco minutos:
+Use a especificação do caso de uso que você vai trabalhar (no ARENA XVIII, o UC28, "Alterar Evento", que altera o nome de um evento). Em cinco minutos:
 
 1. **Liste três itens** dela: pode ser um fluxo, uma regra ou uma situação de falha.
 2. Para cada um, escreva o **comando** que você rodaria para mostrar o resultado e o que a **saída** precisaria dizer para você considerá-lo provado.
@@ -59,12 +59,12 @@ Uma linha por item da especificação. Três colunas:
 
 ### 5.2. Exemplo hipotético
 
-*Exemplo para orientar a escrita; não é a especificação do UC15.*
+*Exemplo para orientar a escrita; não é a especificação do UC28.*
 
 | Item | Teste que prova | Situação |
 |---|---|---|
-| Fluxo principal | `should update the product when the data is valid` | Coberto |
-| Regra do nome | `should reject a blank name` (só na entrada HTTP) | **Parcial:** o serviço não é testado |
+| Fluxo principal | `renames the event when the new name is valid` | Coberto |
+| Regra do nome | `rejects a name with only spaces with 422` (só na entrada HTTP) | **Parcial:** o método de domínio não é testado |
 | Falha de persistência | nenhum | **Aguardando decisão** |
 
 Uma tabela como essa mostra o que está pronto, o que está pela metade e o que falta decidir. Ela não tem 100%, e não precisa ter.
@@ -88,7 +88,7 @@ Esta é a primeira vez que o curso usa a sigla **ADR** (*Architecture Decision R
 
 ### 7.1. Fundamentação
 
-Decisões acontecem o tempo todo em um projeto: "não vamos validar isso agora", "o produto removido responde como inexistente". Sem registro, elas têm três destinos ruins:
+Decisões acontecem o tempo todo em um projeto: "não vamos validar isso agora", "o evento excluído responde como inexistente". Sem registro, elas têm três destinos ruins:
 
 - **Se perdem.** Meses depois, ninguém lembra se algo foi esquecido ou decidido.
 - **São refeitas.** A equipe discute de novo, sem saber que já havia um acordo.
@@ -139,61 +139,62 @@ Cada ADR é um arquivo com estas partes:
 
 ### 7.5. Exemplos
 
-**Exemplo A, adiamento** *(hipotético, no estilo do UC15)*:
+**Exemplo A, adiamento** *(hipotético, no estilo do UC28)*:
 
 ```markdown
-# ADR-001 — Alteração de preço adiada no UC15
+# ADR-001 — Alteração de data e local fora do UC28
 
 - **Status:** Aceita
 - **Data:** 2026-12-01
-- **Decisores:** estudante responsável pelo UC15
-- **Caso de uso / fase:** UC15 — Alterar Produto, Fase A
+- **Decisores:** estudante responsável pelo UC28
+- **Caso de uso / fase:** UC28 — Alterar Evento, Fase A
 
 ## Contexto
-A especificação cita "alterar o valor do produto", mas o produto só tem o
-atributo `name`. Não há regra de preço definida (faixa, formato, moeda).
+A descrição prévia cita "alterar os dados do evento", incluindo data e local.
+No catálogo, definir data e local é o UC02 (Definir Planejamento) e mudar a
+data de um evento em organização é o UC08 (Remarcar Evento, RN03).
 
 ## Decisão
-A alteração de preço fica fora do escopo atual. O item consta na tabela de
-cobertura como "Não implementado (ADR-001)".
+O UC28 altera somente `name`. Data e local ficam com o UC02 e o UC08. O item
+consta na tabela de cobertura como "Não implementado (ADR-001)".
 
 ## Condição para retomar
-Quando a especificação definir o atributo de preço e suas restrições.
+Se a equipe revisar o catálogo e decidir que a alteração livre de data e local não pertence ao UC02 nem ao UC08.
 
 ## Consequências
-- (+) Evita implementar uma regra inventada.
+- (+) Evita duas rotas diferentes alterando a mesma data com regras diferentes.
 - (+) A tabela deixa de afirmar o que não tem prova.
-- (−) O UC15 não cobre alteração de preço até a especificação ser completada.
+- (−) Corrigir um local digitado errado depende do UC02 ou do UC08.
 
 ## Alternativas consideradas
-- Implementar com regras assumidas — descartada: a hipótese viraria
-  requisito sem confirmação.
+- Permitir alterar data e local no UC28 — descartada: duplicaria o UC02 e
+  contornaria a RN03 do UC08.
 ```
 
 **Exemplo B, exclusão** *(hipotético)*:
 
 ```markdown
-# ADR-002 — Restauração de produto removido fora do UC15
+# ADR-002 — Restauração de evento excluído fora do UC28
 
 - **Status:** Aceita
 - **Data:** 2026-12-01
-- **Decisores:** estudante responsável pelo UC15
-- **Caso de uso / fase:** UC15 — Alterar Produto, Fase A
+- **Decisores:** estudante responsável pelo UC28
+- **Caso de uso / fase:** UC28 — Alterar Evento, Fase A
 
 ## Contexto
-Alguém pode esperar que "alterar" também reative um produto removido.
-A especificação não pede isso.
+Alguém pode esperar que "alterar" também reative um evento excluído
+logicamente (`deletedAt` preenchido). A especificação não pede isso.
 
 ## Decisão
-Reativar produto removido está **excluído** do UC15. Alterar um produto
-removido responde como produto inexistente.
+Reativar evento excluído está **excluído** do UC28. Alterar um evento
+excluído responde como evento inexistente (`404`).
 
 ## Condição para retomar
 Um caso de uso próprio de restauração, se um dia for especificado.
 
 ## Consequências
-- (+) O UC15 fica pequeno e verificável.
-- (−) Quem precisar restaurar produtos terá de esperar outro UC.
+- (+) O UC28 fica pequeno e verificável.
+- (−) Quem precisar restaurar eventos terá de esperar outro UC.
 
 ## Alternativas consideradas
 - Reativar ao alterar — descartada: mistura duas operações em um UC.
@@ -202,21 +203,21 @@ Um caso de uso próprio de restauração, se um dia for especificado.
 **Exemplo C, adiamento de uma preocupação técnica** *(hipotético)*. Nem todo adiamento é de uma regra de negócio: às vezes é de um cuidado técnico que o caso de uso poderia ter, mas que não compensa agora.
 
 ```markdown
-# ADR-003 — Controle de alterações simultâneas adiado no UC15
+# ADR-003 — Controle de alterações simultâneas adiado no UC28
 
 - **Status:** Aceita
 - **Data:** 2026-12-01
-- **Decisores:** estudante responsável pelo UC15
-- **Caso de uso / fase:** UC15 — Alterar Produto, Fase A
+- **Decisores:** estudante responsável pelo UC28
+- **Caso de uso / fase:** UC28 — Alterar Evento, Fase A
 
 ## Contexto
-Duas pessoas podem alterar o mesmo produto quase ao mesmo tempo. Sem
-controle, a última gravação sobrescreve a anterior sem aviso. O UC15
-altera um único atributo (`name`), e perder uma alteração simultânea tem
-custo baixo.
+Duas pessoas da diretoria podem alterar o mesmo evento quase ao mesmo
+tempo. Sem controle, a última gravação sobrescreve a anterior sem aviso.
+O UC28 altera um único atributo (`name`), e perder uma alteração
+simultânea tem custo baixo.
 
 ## Decisão
-Não haverá controle de concorrência no UC15: vale a **última gravação**.
+Não haverá controle de concorrência no UC28: vale a **última gravação**.
 O item consta na tabela de cobertura como "Não implementado (ADR-003)".
 Um teste documenta a regra: duas alterações em sequência deixam o valor da
 última. Ele não prova comportamento sob concorrência real.
@@ -227,7 +228,7 @@ alteração tenha custo. O controle (por exemplo, uma versão do item) seria
 um caso de uso próprio, com migration e mudança de contrato.
 
 ## Consequências
-- (+) O UC15 fica simples, sem atributo novo nem migration.
+- (+) O UC28 fica simples, sem atributo novo nem migration.
 - (+) A limitação está escrita, em vez de escondida.
 - (−) Uma alteração pode sobrescrever outra sem aviso.
 
@@ -236,7 +237,7 @@ um caso de uso próprio, com migration e mudança de contrato.
   migration e novo formato de erro para um ganho pequeno neste UC.
 ```
 
-**Exemplo real:** o projeto CeliLac, usado como caso de referência no curso, tem uma ADR equivalente ao Exemplo A (`docs/adr/ADR-002-validacao-de-preco-adiada-uc12.md`). Ela serve de leitura; **você não copia esse arquivo**: cria a sua, com o modelo da seção 7.4.
+**Exemplo real:** o projeto CeliLac, usado como caso de referência no curso, tem uma ADR equivalente ao Exemplo A (`docs/adr/ADR-002-validacao-de-preco-adiada-uc12.md`, em outro repositório). Ela serve de leitura; **você não copia esse arquivo**: cria a sua, com o modelo da seção 7.4. O ARENA XVIII ainda não tem a pasta `docs/adr/`; ela é criada na primeira ADR, com autorização.
 
 ## 8. A estrutura de documentação que você vai criar
 
@@ -250,7 +251,7 @@ Até aqui, as decisões e as provas do seu caso de uso poderiam ficar em qualque
 
 ### 8.2. Como criar os arquivos
 
-Em qualquer caso, cada arquivo é preenchido com os dados do **seu** caso de uso. Os nomes e exemplos do CeliLac servem para ilustrar, não para reaproveitar. Se um arquivo já existir no seu repositório, **não o sobrescreva**: acrescente a ele, ou use o próximo número livre.
+Em qualquer caso, cada arquivo é preenchido com os dados do **seu** caso de uso. Os nomes e exemplos do CeliLac e dos exemplos acima servem para ilustrar, não para reaproveitar. Se um arquivo já existir no seu repositório, **não o sobrescreva**: acrescente a ele, ou use o próximo número livre.
 
 Há dois caminhos, conforme o seu repositório:
 
@@ -267,7 +268,7 @@ seu-repositorio/
     ├── planejamento/
     │   └── <uc>.md                ← 1) a especificação do caso de uso
     ├── uc/
-    │   └── <uc>/                  ← por exemplo, uc15
+    │   └── <uc>/                  ← por exemplo, uc28
     │       ├── relatorios/
     │       │   └── A.md           ← 2) a tabela de cobertura
     │       └── evidencias/
@@ -283,7 +284,7 @@ seu-repositorio/
 | 3 | `docs/adr/ADR-NNN-<titulo>.md` | Uma decisão registrada (seção 7). | Dá destino legítimo a um item que não terá teste. | Agora, para ao menos um item. |
 | 4 | `docs/uc/<uc>/evidencias/<fase>/` | Um arquivo por execução de comando, com a saída real. | É a prova de que um teste foi **executado agora** (regra 3 da seção 5.1). | Mais adiante, quando houver testes. |
 
-**Por que a pasta `adr/` fica fora de `uc/<uc>/`?** Uma decisão pode valer para vários casos de uso (por exemplo, "produto removido responde como inexistente" afeta busca, alteração e listagem). Por isso as ADRs são do projeto, enquanto planejamento, relatório e evidências são de **um** caso de uso.
+**Por que a pasta `adr/` fica fora de `uc/<uc>/`?** Uma decisão pode valer para vários casos de uso (por exemplo, "evento excluído responde como inexistente" afeta busca, alteração e listagem). Por isso as ADRs são do projeto, enquanto planejamento, relatório e evidências são de **um** caso de uso.
 
 ### 8.4. Item 1: a especificação do caso de uso
 
