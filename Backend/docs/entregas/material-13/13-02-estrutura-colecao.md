@@ -17,6 +17,8 @@ http-rest-client/
 │   │   └── test-scenarios.http
 │   ├── uc06-confirmar-inscricao/
 │   │   └── test-scenarios.http
+│   ├── uc07-acompanhar-tarefas/
+│   │   └── test-scenarios.http
 │   ├── uc08-remarcar-evento/
 │   │   └── test-scenarios.http
 │   ├── uc09-cancelar-evento/
@@ -46,6 +48,7 @@ http-rest-client/
     ├── 10-events-registrar-realizacao.http
     ├── 11-events-registrar-inscricao.http
     ├── 12-events-confirmar-inscricao.http
+    ├── 13-events-acompanhar-tarefas.http
     ├── README.md
     └── run-checks.sh
 ```
@@ -57,10 +60,11 @@ http-rest-client/
 - Os arquivos `.http` são documentação manual e não fazem asserções.
 - O encadeamento `# @name criarEvento` foi criado no cenário containerizado.
 - Nenhuma credencial foi versionada.
-- A coleção agora contém 31 arquivos, incluindo 29 `.http`; todos os arquivos `.http` declaram a base `http://localhost:3000` e cada requisição possui título com status esperado.
+- A coleção agora contém 33 arquivos, incluindo 31 `.http`; todos os arquivos `.http` declaram a base `http://localhost:3000` e cada requisição possui título com status esperado.
 - Os arquivos preexistentes do UC03 foram movidos sem alteração textual para `events/uc03-divulgar-evento/`, sem stage; o UC26 tem uma subpasta própria.
 - O cenário containerizado `03-events-listar-eventos.http` e a opção somente leitura `run-checks.sh --uc26-readonly` exercitam o contrato de GET sem gravações. O UC27 acrescentou `04-events-buscar-evento.http` e `run-checks.sh --uc27-readonly`; o UC28, `05-events-alterar-evento.http` e `run-checks.sh --uc28-readonly`.
 - O UC10 acrescentou `10-events-registrar-realizacao.http` e `run-checks.sh --uc10-readonly`; ambos verificam somente erros sem alterar dados.
 - O UC05 acrescentou `11-events-registrar-inscricao.http` e `run-checks.sh --uc05-readonly`; ambos verificam somente erros sem criar ingressos.
 - O UC06 acrescentou `12-events-confirmar-inscricao.http` e `run-checks.sh --uc06-readonly`; ambos verificam somente erros sem confirmar ingressos.
+- O UC07 acrescentou `13-events-acompanhar-tarefas.http` e `run-checks.sh --uc07-readonly`; os cenarios containerizados nao criam, alteram ou removem tarefas.
 - `run-checks.sh` permanece com LF (`i/lf`, `w/lf`) e modo Git `100755`.

@@ -1,0 +1,14 @@
+@baseUrl = http://localhost:3000
+# Somente cenarios que nao gravam nem alteram tarefas.
+
+### CA-UC07-09 - eventId nao UUID -> esperado: 400 Bad Request
+GET {{baseUrl}}/events/abc/tasks
+
+### CA-UC07-09 - Tipo da descricao invalido -> esperado: 400 Bad Request
+POST {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/tasks
+Content-Type: application/json
+
+{ "description": 123 }
+
+### CA-UC07-02 - Evento inexistente -> esperado: 404 Not Found
+GET {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/tasks

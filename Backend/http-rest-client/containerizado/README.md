@@ -1,4 +1,4 @@
-# Verificacao HTTP containerizada - UC02, UC03, UC04, UC05, UC08, UC09, UC10, UC26, UC27 e UC28
+# Verificacao HTTP containerizada - UC02, UC03, UC04, UC05, UC06, UC07, UC08, UC09, UC10, UC26, UC27 e UC28
 
 ## Finalidade
 
@@ -14,7 +14,8 @@ Esta colecao verifica a API ARENA XVIII em execucao na porta publicada `3000`. O
   `AddTicketSalesToEvents1796342400000` (revisao do UC04 em 2026-12-01),
   `AddRescheduleReasonToEvents1796428800000` (UC08),
   `AddCancellationReasonToEvents1796515200000` (UC09) e
-  `CreateTicketsTable1796601600000` (UC05) aplicadas. Sem elas, a checagem
+  `CreateTicketsTable1796601600000` (UC05) e
+  `CreateEventTasksTable1796688000000` (UC07) aplicadas. Sem elas, a checagem
   "nenhuma migration pendente" do modo completo falha.
 - UC10 nao adiciona migration: o status `held` ja existe no enum persistido.
 
@@ -40,7 +41,8 @@ docker compose ps
 | `10-events-registrar-realizacao.http` | Erros do registro da realizacao do UC10 (nao gravam) |
 | `11-events-registrar-inscricao.http` | Erros do registro de ingresso do UC05 (nao gravam) |
 | `12-events-confirmar-inscricao.http` | Erros da confirmacao do UC06 (nao confirmam ingressos) |
-| `run-checks.sh` | Assercoes automatizadas UC03/UC05/UC10/UC26/UC27/UC28 e durabilidade |
+| `13-events-acompanhar-tarefas.http` | Validacoes sem gravar tarefas do UC07 |
+| `run-checks.sh` | Assercoes automatizadas UC03/UC05/UC06/UC07/UC10/UC26/UC27/UC28 e durabilidade |
 
 ### Verificacao do UC09
 
@@ -81,6 +83,17 @@ bash http-rest-client/containerizado/run-checks.sh --uc06-readonly
 
 Envia `PATCH /events/:eventId/tickets/:ticketId/confirm` para identificadores
 invalidos (`400`) e ingresso inexistente (`404`). Nenhum ingresso e confirmado.
+
+### Verificacao do UC07
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc07-readonly
+```
+
+Envia somente requisicoes que nao gravam: identificador invalido (`400`),
+tipo de descricao invalido (`400`) e evento inexistente (`404`). No modo
+completo, o evento criado pelo proprio script permanece em `planned`; criar,
+listar ou concluir tarefa para ele retorna `409`.
 
 ### Verificacao do UC08
 

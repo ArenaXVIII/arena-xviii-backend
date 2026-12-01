@@ -16,6 +16,7 @@ UC09_READONLY=0
 UC10_READONLY=0
 UC05_READONLY=0
 UC06_READONLY=0
+UC07_READONLY=0
 pass=0
 fail=0
 
@@ -41,6 +42,8 @@ elif [ "${1:-}" = "--uc05-readonly" ]; then
   UC05_READONLY=1
 elif [ "${1:-}" = "--uc06-readonly" ]; then
   UC06_READONLY=1
+elif [ "${1:-}" = "--uc07-readonly" ]; then
+  UC07_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -261,6 +264,16 @@ uc06_readonly_checks() {
     "$(patch_status "$BASE/events/00000000-0000-4000-8000-000000000005/tickets/00000000-0000-4000-8000-000000000099/confirm" '{}')"
 }
 
+uc07_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999"
+  check 'UC07 eventId nao UUID 400' '400' \
+    "$(status "$BASE/events/abc/tasks")"
+  check 'UC07 descricao com tipo invalido 400' '400' \
+    "$(post_status "$unknown/tasks" '{"description":123}')"
+  check 'UC07 evento inexistente 404' '404' \
+    "$(status "$unknown/tasks")"
+}
+
 if [ "$UC09_READONLY" -eq 1 ]; then
   printf 'UC09 - VERIFICACAO SEM GRAVACAO\n'
   uc09_readonly_checks
@@ -288,6 +301,14 @@ fi
 if [ "$UC06_READONLY" -eq 1 ]; then
   printf 'UC06 - VERIFICACAO SEM GRAVACAO\n'
   uc06_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC07_READONLY" -eq 1 ]; then
+  printf 'UC07 - VERIFICACAO SEM GRAVACAO\n'
+  uc07_readonly_checks
   printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
   [ "$fail" -eq 0 ]
   exit $?
@@ -598,6 +619,18 @@ fi
 # UC06: confirmacao usa somente IDs inexistentes; nao altera dados.
 printf '\nCASO DE USO - UC06 CONFIRMAR INSCRICAO\n'
 uc06_readonly_checks
+
+# UC07: verificacoes de validacao e evento inexistente nao gravam tarefas.
+printf '\nCASO DE USO - UC07 ACOMPANHAR TAREFAS\n'
+uc07_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC07 evento fora de organizacao para criar 409' '409' \
+    "$(post_status "$BASE/events/$created_id/tasks" '{"description":"Tarefa de teste"}')"
+  check 'UC07 evento fora de organizacao para listar 409' '409' \
+    "$(status "$BASE/events/$created_id/tasks")"
+  check 'UC07 evento fora de organizacao para concluir 409' '409' \
+    "$(patch_status "$BASE/events/$created_id/tasks/00000000-0000-4000-8000-000000000071/done" '{}')"
+fi
 
 printf '\nCASO DE USO - LISTAGEM UC26\n'
 listing_status="$(curl --silent --show-error --max-time 10 \
