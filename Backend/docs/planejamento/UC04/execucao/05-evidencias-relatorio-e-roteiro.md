@@ -39,8 +39,8 @@ Testes executados e passando: entidade `src/modules/events/entities/event-start-
 | 3 | Coleção `.http`, `run-checks.sh` e documentação | Feito (commit desta documentação) |
 | 4 | Decidir se eventos `in_organization` devem continuar na consulta pública (UC26/UC27) | Feito: decidido "sim" em 2026-12-01 (commit `d843e28`) |
 | 5 | Responder D01/D02 (ingressos × inscrições; preço, vagas, prazo) antes do UC05 | Feito: ingresso, com preço e prazo (Revisão 1, 2026-12-01) |
-| 5a | Validar RN-UC04-03 (preço 0 permitido) e RN-UC04-04 (prazo futuro e ≤ data do evento) | Pendente (estudante) |
-| 5b | Aplicar a migration `AddTicketSalesToEvents1796342400000` no banco de desenvolvimento (`pnpm migration:run`) | Pendente (estudante): altera o banco de desenvolvimento |
+| 5a | Validar RN-UC04-03 (preço 0 permitido) e RN-UC04-04 (prazo futuro e ≤ data do evento) | Feito: confirmadas pela estudante em 2026-12-01 |
+| 5b | Aplicar a migration `AddTicketSalesToEvents1796342400000` no banco de desenvolvimento | Feito em 2026-12-01, com autorização: `docker compose build api` + `docker compose run --rm --no-deps api pnpm migration:run:prod`; `migration:show:prod` com as duas marcadas; 2 eventos preexistentes preservados |
 | 6 | Push e PRs na ordem UC27 → UC28 → UC02 → UC04 | Pendente (estudante) |
 
 ## Revisão 1 (2026-12-01) — fatos
@@ -51,3 +51,5 @@ Testes executados e passando: entidade `src/modules/events/entities/event-start-
 | GREEN | `pnpm build` e `pnpm lint` exit 0; `pnpm test` 140; `pnpm test:e2e` 36; `pnpm test:integration` 7 |
 | Migration | `AddTicketSalesToEvents1796342400000` aplicada **somente** no banco de testes (`arenaxviii-postgres-test`); colunas `ticketPrice` e `salesDeadline` conferidas por `information_schema` |
 | API `NODE_ENV=test` (porta 3006) | `--uc04-readonly` 4/4; `--uc02` 4/4; `--uc28` 5/5; `--uc27` 4/4; `--uc26` 15/15; manual: `{}` → 422 com `missingFields`, corpo válido → 200 com preço e prazo |
+
+**Observação de ambiente (2026-12-01):** nesta máquina há um PostgreSQL nativo do Windows escutando em `0.0.0.0:5432`. Conexões do host em `localhost:5432` (por exemplo `pnpm migration:run`, `pnpm start:dev`) chegam a ele, não ao contêiner `arenaxviii-postgres`, e falham com `auth_failed`. Por isso a migration foi aplicada de dentro da rede do Docker. Para usar o banco do contêiner a partir do host, pare o serviço nativo ou mude a porta publicada do contêiner.

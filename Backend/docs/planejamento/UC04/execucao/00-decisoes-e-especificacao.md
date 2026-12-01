@@ -23,8 +23,8 @@ Especificação: `docs/casos-de-uso.md`, seção 5.4 (Rascunho). Planejamento do
 |---|---|---|---|
 | R1 | Corpo | `{ "ticketPrice": number, "salesDeadline": "ISO-8601" }`; tipos errados → `400` | Confirmada (formato do projeto) |
 | R2 | Ausência | `ticketPrice` ou `salesDeadline` ausentes → `422` com `missingFields` (padrão do UC02) | Confirmada |
-| RN-UC04-03 | Preço | Valor Monetário: finito, ≥ 0, até 2 casas; `0` = ingresso gratuito; inválido → `422` "Ticket price must be a valid monetary amount." | **Candidata** (validar se `0` é aceitável) |
-| RN-UC04-04 | Prazo | Posterior ao momento da requisição e não posterior à `date` do evento; inválido → `422` "Sales deadline must be in the future and not after the event date." | **Candidata** |
+| RN-UC04-03 | Preço | Valor Monetário: finito, ≥ 0, até 2 casas; `0` = ingresso gratuito; inválido → `422` "Ticket price must be a valid monetary amount." | Confirmada pela estudante em 2026-12-01 |
+| RN-UC04-04 | Prazo | Posterior ao momento da requisição e não posterior à `date` do evento; inválido → `422` "Sales deadline must be in the future and not after the event date." | Confirmada pela estudante em 2026-12-01 |
 | R3 | Persistência | Atributos novos `ticketPrice` e `salesDeadline` em `Event`; colunas novas via migration `AddTicketSalesToEvents` (nulas para eventos sem vendas) | Confirmada |
 | R4 | Resposta | `200` `{ eventId, status, ticketPrice, salesDeadline, updatedAt, message }` | Confirmada |
 | R5 | Consulta pública | Preço e prazo **não** entram no item de `GET /events` nem de `GET /events/:eventId` por ora (mudaria o contrato do UC26/UC27) | Proposta: avaliar junto com o UC05 |

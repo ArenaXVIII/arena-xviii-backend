@@ -48,7 +48,7 @@ describe('Event.startSales (UC04)', () => {
     expect(event.budget).toBe(5000);
   });
 
-  it('RN-UC04-03 (candidata): price 0 is a free ticket; deadline may equal the event date', () => {
+  it('RN-UC04-03: price 0 is a free ticket; deadline may equal the event date', () => {
     const event = make(EventStatus.PUBLISHED);
 
     event.startSales({ ticketPrice: 0, salesDeadline: eventDate }, now);

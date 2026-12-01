@@ -219,12 +219,12 @@ export class Event {
       throw new EventSalesMissingFieldsException(missing);
     }
 
-    // RN-UC04-03 (candidata): preco e Valor Monetario; 0 = ingresso gratuito
+    // RN-UC04-03: preco e Valor Monetario; 0 = ingresso gratuito
     if (!Event.isValidMonetaryAmount(data.ticketPrice!)) {
       throw new EventInvalidTicketPriceException();
     }
 
-    // RN-UC04-04 (candidata): prazo futuro e nao posterior a data do evento
+    // RN-UC04-04: prazo futuro e nao posterior a data do evento
     const deadline = data.salesDeadline!.getTime();
     if (
       deadline <= now.getTime() ||
