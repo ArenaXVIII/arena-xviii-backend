@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { TicketStatus } from '../../../common/enum/ticket-status.enum.js';
 import { TicketParticipantMissingFieldsException } from '../../../common/exceptions/ticket-participant-missing-fields.exception.js';
+import { TicketAlreadyConfirmedException } from '../../../common/exceptions/ticket-already-confirmed.exception.js';
 
 export class Ticket {
   private status: TicketStatus;
@@ -60,5 +61,22 @@ export class Ticket {
 
   getUpdatedAt(): Date {
     return this.updatedAt;
+  }
+
+  public confirm(paymentAmount: number): void {
+    if (this.status === TicketStatus.CONFIRMED) {
+      throw new TicketAlreadyConfirmedException();
+    }
+
+    const missingFields: string[] = [];
+    if (!this.name?.trim()) missingFields.push('name');
+    if (!this.email?.trim()) missingFields.push('email');
+    if (missingFields.length > 0) {
+      throw new TicketParticipantMissingFieldsException(missingFields);
+    }
+
+    this.status = TicketStatus.CONFIRMED;
+    this._paymentAmount = paymentAmount;
+    this.updatedAt = new Date();
   }
 }

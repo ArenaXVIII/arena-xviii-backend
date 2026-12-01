@@ -28,6 +28,8 @@ import { EventNotReadyToBeHeldException } from '../../common/exceptions/event-no
 import { EventTicketRegistrationNotAllowedException } from '../../common/exceptions/event-ticket-registration-not-allowed.exception.js';
 import { EventTicketSalesClosedException } from '../../common/exceptions/event-ticket-sales-closed.exception.js';
 import { TicketParticipantMissingFieldsException } from '../../common/exceptions/ticket-participant-missing-fields.exception.js';
+import { TicketNotFoundException } from '../../common/exceptions/ticket-not-found.exception.js';
+import { TicketAlreadyConfirmedException } from '../../common/exceptions/ticket-already-confirmed.exception.js';
 
 @Catch(
   EventNotFoundException,
@@ -53,12 +55,17 @@ import { TicketParticipantMissingFieldsException } from '../../common/exceptions
   EventTicketRegistrationNotAllowedException,
   EventTicketSalesClosedException,
   TicketParticipantMissingFieldsException,
+  TicketNotFoundException,
+  TicketAlreadyConfirmedException,
 )
 export class EventsExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
     const response = host.switchToHttp().getResponse<Response>();
 
-    if (exception instanceof EventNotFoundException) {
+    if (
+      exception instanceof EventNotFoundException ||
+      exception instanceof TicketNotFoundException
+    ) {
       response.status(HttpStatus.NOT_FOUND).json({
         statusCode: HttpStatus.NOT_FOUND,
         message: exception.message,
@@ -78,6 +85,7 @@ export class EventsExceptionFilter implements ExceptionFilter {
       || exception instanceof EventNotReadyToBeHeldException
       || exception instanceof EventTicketRegistrationNotAllowedException
       || exception instanceof EventTicketSalesClosedException
+      || exception instanceof TicketAlreadyConfirmedException
     ) {
       response.status(HttpStatus.CONFLICT).json({
         statusCode: HttpStatus.CONFLICT,

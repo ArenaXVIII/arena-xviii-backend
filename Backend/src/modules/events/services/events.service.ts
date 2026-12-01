@@ -31,6 +31,9 @@ import {
   TICKETS_REPOSITORY,
   type ITicketsRepository,
 } from '../repositories/tickets.repository.interface.js';
+import { TicketNotFoundException } from '../../../common/exceptions/ticket-not-found.exception.js';
+import { EventTicketRegistrationNotAllowedException } from '../../../common/exceptions/event-ticket-registration-not-allowed.exception.js';
+import { ConfirmTicketResponseDto } from '../dtos/confirm-ticket-response.dto.js';
 
 @Injectable()
 export class EventsService {
@@ -157,6 +160,38 @@ export class EventsService {
       savedTicket.getStatus(),
       savedTicket.createdAt,
       'Ingresso registrado com sucesso.',
+    );
+  }
+
+  async confirmTicket(
+    eventId: string,
+    ticketId: string,
+  ): Promise<ConfirmTicketResponseDto> {
+    const event = await this.eventsRepository.findEventById(eventId);
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundException();
+    }
+
+    const ticket = await this.getTicketsRepository().findById(ticketId);
+    if (!ticket || ticket.eventId !== eventId) {
+      throw new TicketNotFoundException();
+    }
+    if (event.ticketPrice === null) {
+      throw new EventTicketRegistrationNotAllowedException();
+    }
+
+    ticket.confirm(event.ticketPrice);
+    const savedTicket = await this.getTicketsRepository().save(ticket);
+
+    return new ConfirmTicketResponseDto(
+      savedTicket.ticketId,
+      savedTicket.eventId,
+      savedTicket.name,
+      savedTicket.email,
+      savedTicket.getStatus(),
+      savedTicket.paymentAmount,
+      savedTicket.getUpdatedAt(),
+      'Ingresso confirmado com sucesso.',
     );
   }
 

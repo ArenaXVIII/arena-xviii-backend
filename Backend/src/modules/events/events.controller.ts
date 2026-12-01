@@ -33,6 +33,8 @@ import { toUpdateEventResponse } from './mappers/update-event-response.mapper.js
 import { toRegisterEventHeldResponse } from './mappers/register-event-held-response.mapper.js';
 import { RegisterTicketDto } from './dtos/register-ticket.dto.js';
 import { toRegisterTicketResponse } from './mappers/register-ticket-response.mapper.js';
+import { TicketIdParamsDto } from './dtos/ticket-id-params.dto.js';
+import { toConfirmTicketResponse } from './mappers/confirm-ticket-response.mapper.js';
 
 @Controller('events')
 @UseFilters(EventsExceptionFilter)
@@ -112,6 +114,18 @@ export class EventsController {
       email: body?.email ?? null,
     });
     return toRegisterTicketResponse(response);
+  }
+
+  @Patch(':eventId/tickets/:ticketId/confirm')
+  async confirmTicket(
+    @Param() eventParams: EventIdParamsDto,
+    @Param() ticketParams: TicketIdParamsDto,
+  ) {
+    const response = await this.eventsService.confirmTicket(
+      eventParams.eventId,
+      ticketParams.ticketId,
+    );
+    return toConfirmTicketResponse(response);
   }
 
   @Patch(':eventId/reschedule')
