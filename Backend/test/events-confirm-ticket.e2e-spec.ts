@@ -4,7 +4,6 @@ import request from 'supertest';
 import { App } from 'supertest/types.js';
 import { TicketStatus } from '../src/common/enum/ticket-status.enum.js';
 import { AppModule } from '../src/app.module.js';
-import { InMemoryEventsRepository } from '../src/modules/events/repositories/in-memory-events.repository.js';
 import { InMemoryTicketsRepository } from '../src/modules/events/repositories/in-memory-tickets.repository.js';
 
 const planning = (date: Date) => ({
