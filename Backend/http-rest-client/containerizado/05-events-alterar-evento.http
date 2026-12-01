@@ -1,0 +1,20 @@
+@baseUrl = http://localhost:3000
+# Somente cenarios que NAO gravam (erros). O sucesso grava: ver run-checks.sh, modo completo.
+
+### CA-UC28-05 - eventId nao UUID → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/abc
+Content-Type: application/json
+
+{ "name": "UC28" }
+
+### CA-UC28-06 - Evento inexistente → esperado: 404 Not Found
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999
+Content-Type: application/json
+
+{ "name": "UC28" }
+
+### CA-UC28-07 - Nome ausente → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999
+Content-Type: application/json
+
+{}

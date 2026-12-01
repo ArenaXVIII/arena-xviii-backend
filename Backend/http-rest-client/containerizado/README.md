@@ -1,4 +1,4 @@
-# Verificacao HTTP containerizada - UC03, UC26 e UC27
+# Verificacao HTTP containerizada - UC03, UC26, UC27 e UC28
 
 ## Finalidade
 
@@ -26,7 +26,21 @@ docker compose ps
 | `02-apoio.http` | Verificacao de divulgacao sem dados previamente preparados |
 | `03-events-listar-eventos.http` | Listagem publica do UC26, filtros e validacao de query |
 | `04-events-buscar-evento.http` | Busca publica por identificador do UC27 (somente GET) |
-| `run-checks.sh` | Assercoes automatizadas UC03/UC26/UC27 e durabilidade |
+| `05-events-alterar-evento.http` | Erros da alteracao do UC28 (nao gravam) |
+| `run-checks.sh` | Assercoes automatizadas UC03/UC26/UC27/UC28 e durabilidade |
+
+### Verificacao do UC28
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc28-readonly
+```
+
+O modo `--uc28-readonly` envia apenas `PATCH` que falham antes de gravar: `eventId`
+nao UUID (`400`), evento inexistente (`404`) e nome ausente, vazio ou nao string
+(`400`). No modo completo, depois da durabilidade, o script tambem altera o nome do
+evento `planning` que ele mesmo criou: nome so com espacos (`422`) e alteracao valida
+(`200`, com `trim` e `status` inalterado). Essa alteracao **grava** no banco de
+desenvolvimento.
 
 ### Verificacao somente leitura do UC27
 

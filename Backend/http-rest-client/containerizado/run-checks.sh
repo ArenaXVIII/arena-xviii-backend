@@ -8,6 +8,7 @@ BASE="${BASE_URL:-http://localhost:3000}"
 DURABILITY=0
 UC26_READONLY=0
 UC27_READONLY=0
+UC28_READONLY=0
 pass=0
 fail=0
 
@@ -17,6 +18,8 @@ elif [ "${1:-}" = "--uc26-readonly" ]; then
   UC26_READONLY=1
 elif [ "${1:-}" = "--uc27-readonly" ]; then
   UC27_READONLY=1
+elif [ "${1:-}" = "--uc28-readonly" ]; then
+  UC28_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -150,6 +153,29 @@ uc27_checks() {
   nested_status="$(status "$BASE/events/00000000-0000-4000-8000-000000000999/inexistente")"
   check 'UC27 rota aninhada inexistente 404' '404' "$nested_status"
 }
+
+patch_status() {
+  curl --silent --show-error --max-time 10 -o /dev/null -w '%{http_code}' \
+    -X PATCH -H 'Content-Type: application/json' -d "$2" "$1"
+}
+
+# Checagens UC28 que nao gravam: todas falham antes de chegar ao save.
+uc28_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999"
+  check 'UC28 eventId nao UUID 400' '400' "$(patch_status "$BASE/events/abc" '{"name":"UC28"}')"
+  check 'UC28 evento inexistente 404' '404' "$(patch_status "$unknown" '{"name":"UC28"}')"
+  check 'UC28 nome ausente 400' '400' "$(patch_status "$unknown" '{}')"
+  check 'UC28 nome vazio 400' '400' "$(patch_status "$unknown" '{"name":""}')"
+  check 'UC28 nome nao string 400' '400' "$(patch_status "$unknown" '{"name":123}')"
+}
+
+if [ "$UC28_READONLY" -eq 1 ]; then
+  printf 'UC28 - VERIFICACAO SEM GRAVACAO\n'
+  uc28_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
 
 if [ "$UC27_READONLY" -eq 1 ]; then
   printf 'UC27 - VERIFICACAO SOMENTE LEITURA
@@ -347,6 +373,26 @@ if [ "$DURABILITY" -eq 1 ] && [ "$id_valid" = 'válido' ]; then
     check 'registro após restart permanece idêntico' 'identico' 'identico'
   else
     check 'registro após restart permanece idêntico' 'identico' 'diferente-ou-ausente'
+  fi
+fi
+
+# UC28 vem depois da durabilidade: a comparacao antes/depois do restart
+# precisa da linha original. Altera apenas o evento criado por esta execucao.
+printf '\nCASO DE USO - UC28 ALTERAR EVENTO\n'
+uc28_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC28 nome so com espacos 422' '422' \
+    "$(patch_status "$BASE/events/$created_id" '{"name":"   "}')"
+  rename_http="$(curl --silent --show-error --max-time 10 -o "$response_file" -w '%{http_code}' \
+    -X PATCH -H 'Content-Type: application/json' \
+    -d '{"name":"  Material 13 - UC28 - nome alterado  ","status":"closed"}' \
+    "$BASE/events/$created_id")"
+  check 'UC28 alteracao valida 200' '200' "$rename_http"
+  if grep -q '"name":"Material 13 - UC28 - nome alterado"' "$response_file" &&
+     grep -q '"status":"planning"' "$response_file"; then
+    check 'UC28 nome com trim e status inalterado' 'ok' 'ok'
+  else
+    check 'UC28 nome com trim e status inalterado' 'ok' 'divergente'
   fi
 fi
 
