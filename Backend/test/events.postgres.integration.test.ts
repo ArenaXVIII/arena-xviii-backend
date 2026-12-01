@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { EventStatus } from '../src/common/enum/event-status.enum.js';
 import { TicketStatus } from '../src/common/enum/ticket-status.enum.js';
+import { TaskStatus } from '../src/common/enum/task-status.enum.js';
 import { CreateEventsTable1794873600000 } from '../src/database/migrations/1794873600000-create-events-table.js';
 import { AddTicketSalesToEvents1796342400000 } from '../src/database/migrations/1796342400000-add-ticket-sales-to-events.js';
 import { AddRescheduleReasonToEvents1796428800000 } from '../src/database/migrations/1796428800000-add-reschedule-reason-to-events.js';
@@ -17,6 +18,10 @@ import { TypeOrmEventsRepository } from '../src/modules/events/persistence/typeo
 import { TicketOrmEntity } from '../src/modules/events/persistence/ticket.orm-entity.js';
 import { Ticket } from '../src/modules/events/entities/ticket.entity.js';
 import { TypeOrmTicketsRepository } from '../src/modules/events/persistence/typeorm-tickets.repository.js';
+import { CreateEventTasksTable1796688000000 } from '../src/database/migrations/1796688000000-create-event-tasks-table.js';
+import { Task } from '../src/modules/events/entities/task.entity.js';
+import { TaskOrmEntity } from '../src/modules/events/persistence/task.orm-entity.js';
+import { TypeOrmTasksRepository } from '../src/modules/events/persistence/typeorm-tasks.repository.js';
 
 function requiredTestEnvironmentVariable(name: string): string {
   const value = process.env[name];
@@ -65,13 +70,14 @@ describe('Events PostgreSQL persistence', () => {
       username,
       password,
       database,
-      entities: [EventOrmEntity, TicketOrmEntity],
+      entities: [EventOrmEntity, TicketOrmEntity, TaskOrmEntity],
       migrations: [
         CreateEventsTable1794873600000,
         AddTicketSalesToEvents1796342400000,
         AddRescheduleReasonToEvents1796428800000,
         AddCancellationReasonToEvents1796515200000,
         CreateTicketsTable1796601600000,
+        CreateEventTasksTable1796688000000,
       ],
       migrationsTableName: 'migrations',
       synchronize: false,
@@ -743,6 +749,55 @@ describe('Events PostgreSQL persistence', () => {
       const stored = await ticketRepository.findById(ticket.ticketId);
       expect(stored?.getStatus()).toBe(TicketStatus.CONFIRMED);
       expect(stored?.paymentAmount).toBe(25);
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
+
+  it('UC07: persists task creation and completion inside the test transaction', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const eventRepository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const taskRepository = new TypeOrmTasksRepository(
+        queryRunner.manager.getRepository(TaskOrmEntity),
+      );
+      const now = new Date();
+      const event = new Event(
+        randomUUID(),
+        'UC07 event tasks',
+        EventStatus.IN_ORGANIZATION,
+        new Date(now.getTime() + 2 * 24 * 60 * 60 * 1000),
+        'Ginasio UTFPR',
+        5000,
+        ['Diretoria'],
+        ['Futsal'],
+        now,
+        now,
+        null,
+        25,
+        new Date(now.getTime() + 24 * 60 * 60 * 1000),
+      );
+      await eventRepository.save(event);
+
+      const task = Task.create(event.eventId, 'Reservar ginasio', null);
+      await taskRepository.save(task);
+      task.complete();
+      await taskRepository.save(task);
+
+      const stored = await taskRepository.findById(task.taskId);
+      expect(stored?.getStatus()).toBe(TaskStatus.DONE);
+      expect(stored?.eventId).toBe(event.eventId);
+      expect(stored?.responsible).toBeNull();
     } finally {
       await queryRunner.rollbackTransaction();
       await queryRunner.release();
