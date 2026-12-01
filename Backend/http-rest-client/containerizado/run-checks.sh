@@ -79,7 +79,7 @@ try {
       [ref]$date
     )
     if ($itemKeys -ne "date,eventId,location,name,status" -or
-        $item.status -ne "published" -or
+        $item.status -notin @("published", "in_organization") -or
         [string]::IsNullOrWhiteSpace([string]$item.eventId) -or
         [string]::IsNullOrWhiteSpace([string]$item.name) -or
         [string]::IsNullOrWhiteSpace([string]$item.location) -or

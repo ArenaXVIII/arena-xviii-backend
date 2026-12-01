@@ -17,7 +17,7 @@ Especificação: `docs/casos-de-uso.md`, seção 5.4 (Rascunho). Planejamento do
 | P3 | Resposta | `200` `{ eventId, status: "in_organization", updatedAt, message: "Vendas/inscrições iniciadas com sucesso." }` | Padrão do UC03 |
 | D01/D02 | Ingressos × inscrições; preço, vagas, prazo | Fora do escopo: a especificação não exige esses dados para iniciar | Dúvidas mantidas em aberto |
 
-**Observação:** pela decisão do UC26 (mantida no UC27), só eventos `published` aparecem em `GET /events` e `GET /events/:eventId`. Depois do UC04 o evento passa a `in_organization` e **sai da consulta pública**. Se a equipe quiser que eventos com vendas abertas continuem visíveis, isso é uma mudança do UC26/UC27.
+**Observação (resolvida em 2026-12-01):** a estudante decidiu que `in_organization` também é público; ver o registro de alteração em `uc26-listar-eventos/02` e `uc27-buscar-evento/02`. Texto original: pela decisão do UC26 (mantida no UC27), só eventos `published` aparecem em `GET /events` e `GET /events/:eventId`. Depois do UC04 o evento passa a `in_organization` e **sai da consulta pública**. Se a equipe quiser que eventos com vendas abertas continuem visíveis, isso é uma mudança do UC26/UC27.
 
 ## Contrato
 
@@ -38,5 +38,5 @@ Especificação: `docs/casos-de-uso.md`, seção 5.4 (Rascunho). Planejamento do
 | CA-UC04-03 | Inexistente ou excluído retorna `404` | FA01 |
 | CA-UC04-04 | `eventId` não UUID retorna `400` sem chamar o Service | P1 |
 | CA-UC04-05 | Falha de persistência retorna `500` genérico | FE01 |
-| CA-UC04-06 | Fluxo completo: cadastrar → planejar → divulgar → iniciar vendas; depois disso o evento não aparece em `GET /events/:eventId` (`404`) | Integração, Observação acima |
+| CA-UC04-06 | Fluxo completo: cadastrar → planejar → divulgar → iniciar vendas; depois disso o evento continua em `GET /events/:eventId` (`200`, `in_organization`) (**alterado em 2026-12-01**) | Integração, Observação acima |
 | CA-UC04-07 | Rotas anteriores inalteradas | Aditividade |

@@ -5,6 +5,9 @@
 
 ---
 
+
+> **Alteração aprovada em 2026-12-01 (Luna Ribeiro):** a consulta pública passa a incluir eventos `in_organization` (vendas abertas, UC04), além de `published`. Implementada pela constante `PUBLIC_EVENT_STATUSES` (`src/common/enum/event-status.enum.ts`). Os nomes `listPublishedEvents`/`findPublishedEventById` foram preservados (regra de não renomear contratos existentes); "published" neles passa a significar "visível publicamente". Regras e critérios afetados estão marcados abaixo.
+
 ## 1. Identificação
 
 | Campo | Valor |
@@ -74,7 +77,7 @@ Permitir que qualquer pessoa consulte os dados públicos de **um** evento divulg
 
 | Código | Regra | Situação |
 |---|---|---|
-| RN-UC27-01 | Só eventos em estado `published` são visíveis na busca pública | Confirmada (herdada do UC26) |
+| RN-UC27-01 | Só eventos em estado `published` ou `in_organization` são visíveis na busca pública | Confirmada (herdada do UC26; **alterada em 2026-12-01**) |
 | RN-UC27-02 | Eventos excluídos logicamente não são visíveis | Confirmada (herdada do UC26) |
 | RN-UC27-03 | Inexistente, excluído e não visível são indistinguíveis para o cliente | Confirmada por delegação |
 | RN-UC27-04 | Evento divulgado sem `date` ou `location` é inconsistência de dados (RN01) e gera erro genérico | Confirmada (herdada da RN-UC26-12) |
@@ -118,7 +121,7 @@ Permitir que qualquer pessoa consulte os dados públicos de **um** evento divulg
 | CA-UC27-01 | Dado um evento `published` não excluído, `GET /events/:eventId` retorna `200` com exatamente `eventId`, `name`, `status`, `date` (ISO-8601) e `location` | RF-01, RF-02, RN-01 |
 | CA-UC27-02 | UUID sem evento retorna `404` `{ statusCode: 404, message: "Event not found." }` | RF-03, FA-01 |
 | CA-UC27-03 | Evento excluído logicamente retorna `404` com o mesmo corpo | RF-03, RN-02, FA-02 |
-| CA-UC27-04 | Evento em `planning`, `planned` ou outro estado não `published` retorna `404` com o mesmo corpo | RF-03, RN-01, RN-03, FA-03 |
+| CA-UC27-04 | Evento em `planning`, `planned` ou outro estado fora de `published`/`in_organization` retorna `404` com o mesmo corpo (**alterado em 2026-12-01**) | RF-03, RN-01, RN-03, FA-03 |
 | CA-UC27-05 | `eventId` não UUID retorna `400` e o Service não é chamado | RF-04, FE-01 |
 | CA-UC27-06 | Evento `published` com `date` ou `location` nulo retorna `500` genérico | RF-05, RN-04, FE-03 |
 | CA-UC27-07 | Falha da persistência retorna `500` genérico, sem detalhes | RF-05, FE-02 |

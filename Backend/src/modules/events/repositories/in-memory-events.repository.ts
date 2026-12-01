@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { EventStatus } from '../../../common/enum/event-status.enum.js';
+import {
+  EventStatus,
+  PUBLIC_EVENT_STATUSES,
+} from '../../../common/enum/event-status.enum.js';
 import { Event } from '../entities/event.entity.js';
 import { EventListingDataInconsistencyException } from '../exceptions/event-listing-data-inconsistency.exception.js';
 import type {
@@ -44,7 +47,7 @@ export class InMemoryEventsRepository implements IEventsRepository {
     const normalizedName = query.name?.trim().toLowerCase();
     const eligible = [...this.events.values()].filter((event) => {
       if (
-        event.getStatus() !== EventStatus.PUBLISHED ||
+        !PUBLIC_EVENT_STATUSES.includes(event.getStatus()) ||
         event.deletedAt !== null
       ) {
         return false;
@@ -89,7 +92,7 @@ export class InMemoryEventsRepository implements IEventsRepository {
     const event = this.events.get(eventId);
     if (
       !event ||
-      event.getStatus() !== EventStatus.PUBLISHED ||
+      !PUBLIC_EVENT_STATUSES.includes(event.getStatus()) ||
       event.deletedAt !== null
     ) {
       return Promise.resolve(null);

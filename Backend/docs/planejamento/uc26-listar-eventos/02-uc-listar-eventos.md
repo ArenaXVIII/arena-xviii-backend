@@ -4,6 +4,9 @@
 > **Data:** 2026-11-24\
 > **Referência estrutural:** UC03 — Divulgar Evento, em `docs/casos-de-uso.md`, seção 5.3. As regras de negócio do UC03 não são transplantadas para este caso.
 
+
+> **Alteração aprovada em 2026-12-01 (Luna Ribeiro):** a consulta pública passa a incluir eventos `in_organization` (vendas abertas, UC04), além de `published`. Implementada pela constante `PUBLIC_EVENT_STATUSES` (`src/common/enum/event-status.enum.ts`). Os nomes `listPublishedEvents`/`findPublishedEventById` foram preservados (regra de não renomear contratos existentes); "published" neles passa a significar "visível publicamente". Regras e critérios afetados estão marcados abaixo.
+
 ## 1. Identificação
 
 | Item | Valor |
@@ -115,7 +118,7 @@ O JSON acima ilustra somente o formato acordado; os valores são fictícios e n�
 | Código | Regra | Origem | Classificação |
 |---|---|---|---|
 | RN-UC26-01 | A listagem é pública e não exige autenticação | Decisão do estudante em 2026-11-24 | Confirmada |
-| RN-UC26-02 | Somente eventos cujo estado atual é `published` são elegíveis | Decisão do estudante; UC04 posteriormente muda o estado para `in_organization`, que não será listado | Confirmada |
+| RN-UC26-02 | Somente eventos cujo estado atual é `published` ou `in_organization` são elegíveis | Decisão do estudante; **alterada em 2026-12-01** (antes: só `published`) | Confirmada |
 | RN-UC26-03 | Evento com `deletedAt` não nulo nunca é elegível | Decisão do estudante; o campo existe, mas ainda não há operação no projeto que o preencha | Confirmada |
 | RN-UC26-04 | Uma data passada não exclui um evento que ainda esteja em `published` | Decisão do estudante; não há regra atual que proíba divulgação com data passada | Confirmada |
 | RN-UC26-05 | A ordenação é determinística: `date` crescente e desempate por `eventId` crescente | Decisão do estudante | Confirmada |
@@ -182,7 +185,7 @@ Os limites são exclusivamente os confirmados nesta especificação. Não há ta
 | Código | Critério verificável | Rastreabilidade |
 |---|---|---|
 | CA-UC26-01 | Uma requisição anônima válida a `GET /events` retorna HTTP 200 | RF-UC26-01, RN-UC26-01 |
-| CA-UC26-02 | Resultados contêm apenas eventos em estado atual `published` com `deletedAt = null`; estados posteriores, como `in_organization`, e removidos não aparecem | RF-UC26-02, RN-UC26-02, RN-UC26-03 |
+| CA-UC26-02 | Resultados contêm apenas eventos em estado atual `published` ou `in_organization` com `deletedAt = null`; os demais estados e removidos não aparecem (**alterado em 2026-12-01**) | RF-UC26-02, RN-UC26-02, RN-UC26-03 |
 | CA-UC26-03 | Um evento com data passada permanece elegível se ainda estiver em `published` e não estiver excluído | RF-UC26-03, RN-UC26-04 |
 | CA-UC26-04 | Cada item contém exatamente `eventId`, `name`, `status`, `date` e `location`; `status` é `published` e `date` é ISO-8601 | RF-UC26-04, RN-UC26-10 |
 | CA-UC26-05 | Sem parâmetros, a resposta usa `page: 1` e `limit: 20`; `total` é contado após o filtro e antes da paginação | RF-UC26-05, RN-UC26-07, RN-UC26-08 |

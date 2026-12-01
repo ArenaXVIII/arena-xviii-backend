@@ -156,7 +156,11 @@ describe('Events PostgreSQL persistence', () => {
       const token = `UC26 ${randomUUID()}`;
       const sameDate = new Date('2026-11-24T18:00:00.000Z');
       const pastDate = new Date('2025-11-24T18:00:00.000Z');
-      const [firstTieId, secondTieId] = [randomUUID(), randomUUID()].sort();
+      const [firstTieId, secondTieId, inOrganizationId] = [
+        randomUUID(),
+        randomUUID(),
+        randomUUID(),
+      ].sort();
       const fixtures = [
         new Event(
           firstTieId,
@@ -187,7 +191,7 @@ describe('Events PostgreSQL persistence', () => {
           'UTFPR Medianeira',
         ),
         new Event(
-          randomUUID(),
+          inOrganizationId,
           `${token} in organization`,
           EventStatus.IN_ORGANIZATION,
           sameDate,
@@ -223,14 +227,16 @@ describe('Events PostgreSQL persistence', () => {
         name: token,
       });
 
-      expect(firstPage.total).toBe(3);
+      // Decisao de 2026-12-01: in_organization tambem e publico.
+      expect(firstPage.total).toBe(4);
       expect(firstPage.items.map(({ eventId }) => eventId)).toEqual([
         fixtures[2].eventId,
         firstTieId,
       ]);
-      expect(secondPage.total).toBe(3);
+      expect(secondPage.total).toBe(4);
       expect(secondPage.items.map(({ eventId }) => eventId)).toEqual([
         secondTieId,
+        inOrganizationId,
       ]);
     } finally {
       await queryRunner.rollbackTransaction();
@@ -463,9 +469,9 @@ describe('Events PostgreSQL persistence', () => {
         [created.eventId],
       );
       expect(afterSales.status).toBe(EventStatus.IN_ORGANIZATION);
-      await expect(
-        repository.findPublishedEventById(created.eventId),
-      ).resolves.toBeNull();
+      // Decisao de 2026-12-01: in_organization continua visivel na busca publica.
+      const visible = await repository.findPublishedEventById(created.eventId);
+      expect(visible?.getStatus()).toBe(EventStatus.IN_ORGANIZATION);
     } finally {
       await queryRunner.rollbackTransaction();
       await queryRunner.release();

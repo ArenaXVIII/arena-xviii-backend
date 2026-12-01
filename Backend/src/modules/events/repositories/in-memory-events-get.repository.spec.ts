@@ -35,6 +35,15 @@ describe('InMemoryEventsRepository findPublishedEventById (UC27)', () => {
     expect(found?.getStatus()).toBe(EventStatus.PUBLISHED);
   });
 
+  it('returns in_organization events too (public since 2026-12-01)', async () => {
+    const repository = new InMemoryEventsRepository();
+    repository.seed(make('selling', EventStatus.IN_ORGANIZATION));
+
+    const found = await repository.findPublishedEventById('selling');
+
+    expect(found?.getStatus()).toBe(EventStatus.IN_ORGANIZATION);
+  });
+
   it('returns null for unknown, deleted or non-published events', async () => {
     const repository = new InMemoryEventsRepository();
     repository.seed(make('deleted', EventStatus.PUBLISHED, new Date()));

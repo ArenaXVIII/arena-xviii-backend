@@ -26,7 +26,7 @@ PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
 ### CA-UC04-02 - Repetir → esperado: 409 Conflict
 PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
 
-### CA-UC04-06 - Evento em organizacao nao aparece na busca publica → esperado: 404 Not Found
+### CA-UC04-06 - Evento em organizacao continua na busca publica → esperado: 200 OK, status in_organization
 GET {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
 
 ### CA-UC04-03 - Evento inexistente → esperado: 404 Not Found

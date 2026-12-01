@@ -98,7 +98,8 @@ com eventos publicados isolados.
 
 Contrato UC26: `GET /events?page=1&limit=20&name=<trecho>` retorna
 `items`, `page`, `limit` e `total`. Cada item contem somente `eventId`, `name`,
-`status`, `date` e `location`. Sao listados eventos atualmente `published` e
+`status`, `date` e `location`. Sao listados eventos atualmente `published` ou
+`in_organization` (alteracao de 2026-12-01) e
 nao removidos logicamente, em ordem de data crescente e `eventId` crescente;
 `name` e uma busca parcial sem diferenca entre maiusculas/minusculas. O limite
 maximo e 100. Parametros invalidos retornam 400; falhas de leitura ou dados

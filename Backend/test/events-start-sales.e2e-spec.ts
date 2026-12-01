@@ -57,7 +57,11 @@ describe('Start Sales API (e2e, UC04)', () => {
     expect(stored?.location).toBe('Ginásio UTFPR');
 
     await request(server).patch(`/events/${eventId}/start-sales`).expect(409);
-    await request(server).get(`/events/${eventId}`).expect(404);
+    // Decisao de 2026-12-01: evento com vendas abertas continua publico.
+    await request(server)
+      .get(`/events/${eventId}`)
+      .expect(200)
+      .expect(({ body }) => expect(body.status).toBe(EventStatus.IN_ORGANIZATION));
   });
 
   it('CA-UC04-03/04: unknown event 404 and invalid id 400', async () => {
