@@ -14,10 +14,10 @@ Especificação: `docs/casos-de-uso.md`, seção 5.5. Planejamento técnico: `do
 | H02 | Códigos HTTP | Evento inexistente -> 404, evento inelegível ou vendas encerradas -> 409, dados obrigatórios ausentes -> 422, falha de persistência -> 500 genérico | Material 01 |
 | H03 | Corpo | Campos na raiz: `{ "name": "...", "email": "..." }` | Escolha da estudante |
 | H04 | Conceito | Cada ingresso é uma entidade `Ticket`, vinculada a um evento, e nasce `pending` | Decisão da estudante |
-| H05 | E-mail | Formato de e-mail inválido é erro de formato HTTP 400; ausência é regra de domínio HTTP 422 | Padrão de validação definido pela estudante |
 | C01 | Prazo de vendas | Rejeitar depois de `salesDeadline`; no instante exato do prazo, aceitar (`now <= salesDeadline`) | Regra candidata para definir o limite inclusivo |
-| C02 | Dados | Sem associação obrigatória a Associado e sem limite de ingressos | Dúvidas do Material 01 não especificadas pela estudante; fora do escopo |
-| C03 | Persistência | Tabela `tickets` própria, com estado `text` e `CHECK` (`pending`/`confirmed`) | Decisão da estudante e padrão de persistência |
+| C02 | Formato de e-mail | `@IsEmail` no DTO; formato inválido retorna 400, enquanto ausência é regra de domínio 422 | Candidata: validação de formato na borda |
+| C03 | Dados | Sem associação obrigatória a Associado e sem limite de ingressos | Dúvidas do Material 01 não especificadas pela estudante; fora do escopo |
+| C04 | Persistência | Tabela `tickets` própria, com estado `text` e `CHECK` (`pending`/`confirmed`) | Decisão da estudante e padrão de persistência |
 
 O preço do ingresso não é copiado para uma cobrança durante o registro; UC06 lê `ticketPrice` do evento e grava no próprio ingresso o valor pago quando confirmar. UC05 não integra Financeiro.
 
@@ -29,7 +29,7 @@ O preço do ingresso não é copiado para uma cobrança durante o registro; UC06
 | CA-UC05-02 | Evento inexistente ou removido logicamente retorna `404`; nenhum ingresso é criado |
 | CA-UC05-03 | Evento fora de `in_organization` retorna `409`; nenhum ingresso é criado |
 | CA-UC05-04 | Prazo de vendas ultrapassado retorna `409`; nenhum ingresso é criado |
-| CA-UC05-05 | Nome ou e-mail ausente/vazio retorna `422`; nenhum ingresso é criado |
-| CA-UC05-06 | `eventId` inválido ou tipo/formato de e-mail inválido retorna `400` antes do service |
+| CA-UC05-05 | Nome ausente/vazio ou e-mail ausente retorna `422`; nenhum ingresso é criado |
+| CA-UC05-06 | `eventId` inválido, tipo errado ou formato de e-mail inválido retorna `400` antes do service |
 | CA-UC05-07 | Falha de persistência retorna `500` genérico |
 | CA-UC05-08 | O contrato de resposta contém somente os campos públicos definidos; rotas anteriores permanecem inalteradas |
