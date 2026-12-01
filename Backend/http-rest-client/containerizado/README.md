@@ -1,4 +1,4 @@
-# Verificacao HTTP containerizada - UC02, UC03, UC04, UC26, UC27 e UC28
+# Verificacao HTTP containerizada - UC02, UC03, UC04, UC08, UC26, UC27 e UC28
 
 ## Finalidade
 
@@ -11,7 +11,8 @@ Esta colecao verifica a API ARENA XVIII em execucao na porta publicada `3000`. O
 - No Windows/WSL, `powershell.exe` disponivel para os comandos Docker Compose.
 - Serviço `api` e banco `postgres` ativos.
 - Migrations `CreateEventsTable1794873600000` e `AddTicketSalesToEvents1796342400000` aplicadas
-  (a segunda chegou com a revisao do UC04 em 2026-12-01; sem ela a checagem
+  e `AddRescheduleReasonToEvents1796428800000` (UC08)
+  (a segunda chegou com a revisao do UC04 em 2026-12-01; sem elas a checagem
   "nenhuma migration pendente" do modo completo falha).
 
 ```bash
@@ -31,7 +32,19 @@ docker compose ps
 | `05-events-alterar-evento.http` | Erros da alteracao do UC28 (nao gravam) |
 | `06-events-definir-planejamento.http` | Erros da definicao de planejamento do UC02 (nao gravam) |
 | `07-events-iniciar-vendas.http` | Erros do inicio de vendas do UC04 (nao gravam) |
+| `08-events-remarcar-evento.http` | Erros da remarcacao do UC08 (nao gravam) |
 | `run-checks.sh` | Assercoes automatizadas UC03/UC26/UC27/UC28 e durabilidade |
+
+### Verificacao do UC08
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc08-readonly
+```
+
+Envia `PATCH /events/:eventId/reschedule` para `eventId` nao UUID (`400`),
+evento inexistente (`404`) e motivo nao string (`400`). No modo completo, tambem
+tenta remarcar o evento criado pelo script, que esta `planned` (`409`): nada e
+gravado.
 
 ### Verificacao do UC04
 

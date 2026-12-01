@@ -11,6 +11,7 @@ UC27_READONLY=0
 UC28_READONLY=0
 UC02_READONLY=0
 UC04_READONLY=0
+UC08_READONLY=0
 pass=0
 fail=0
 
@@ -26,6 +27,8 @@ elif [ "${1:-}" = "--uc02-readonly" ]; then
   UC02_READONLY=1
 elif [ "${1:-}" = "--uc04-readonly" ]; then
   UC04_READONLY=1
+elif [ "${1:-}" = "--uc08-readonly" ]; then
+  UC08_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -201,6 +204,22 @@ uc04_readonly_checks() {
   check 'UC04 preco nao numerico 400' '400' "$(patch_status "$unknown" '{"ticketPrice":"25"}')"
   check 'UC04 prazo invalido 400' '400' "$(patch_status "$unknown" '{"salesDeadline":"amanha"}')"
 }
+
+# Checagens UC08 que nao gravam.
+uc08_readonly_checks() {
+  local unknown="$BASE/events/00000000-0000-4000-8000-000000000999/reschedule"
+  check 'UC08 eventId nao UUID 400' '400' "$(patch_status "$BASE/events/abc/reschedule" '{"reason":"weather"}')"
+  check 'UC08 evento inexistente 404' '404' "$(patch_status "$unknown" '{"reason":"weather"}')"
+  check 'UC08 motivo nao string 400' '400' "$(patch_status "$unknown" '{"reason":1}')"
+}
+
+if [ "$UC08_READONLY" -eq 1 ]; then
+  printf 'UC08 - VERIFICACAO SEM GRAVACAO\n'
+  uc08_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
 
 if [ "$UC04_READONLY" -eq 1 ]; then
   printf 'UC04 - VERIFICACAO SEM GRAVACAO\n'
@@ -462,6 +481,14 @@ uc04_readonly_checks
 if [ "$id_valid" = 'válido' ]; then
   check 'UC04 evento nao divulgado 409' '409' \
     "$(patch_status "$BASE/events/$created_id/start-sales" "$UC04_VALID_SALES")"
+fi
+
+# UC08: o evento criado esta planned (nao em organizacao); a remarcacao e recusada e nada e gravado.
+printf '\nCASO DE USO - UC08 REMARCAR EVENTO\n'
+uc08_readonly_checks
+if [ "$id_valid" = 'válido' ]; then
+  check 'UC08 evento fora de organizacao 409' '409' \
+    "$(patch_status "$BASE/events/$created_id/reschedule" '{"reason":"weather"}')"
 fi
 
 printf '\nCASO DE USO - LISTAGEM UC26\n'
