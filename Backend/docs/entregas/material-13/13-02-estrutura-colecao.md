@@ -15,6 +15,8 @@ http-rest-client/
 │   │   └── test-scenarios.http
 │   ├── uc08-remarcar-evento/
 │   │   └── test-scenarios.http
+│   ├── uc09-cancelar-evento/
+│   │   └── test-scenarios.http
 │   ├── uc26-listar-eventos/
 │   │   ├── events-controller.http
 │   │   └── test-scenarios.http
@@ -34,6 +36,7 @@ http-rest-client/
     ├── 06-events-definir-planejamento.http
     ├── 07-events-iniciar-vendas.http
     ├── 08-events-remarcar-evento.http
+    ├── 09-events-cancelar-evento.http
     ├── README.md
     └── run-checks.sh
 ```

@@ -1,0 +1,64 @@
+@baseUrl = http://localhost:3000
+# ATENCAO: o ciclo completo GRAVA. So com autorizacao no banco de desenvolvimento.
+# Motivos (RN06): budget, venue, insufficient_sales, supplier.
+
+### Preparacao - criar evento → esperado: 201 Created
+# @name criarEvento
+POST {{baseUrl}}/events
+Content-Type: application/json
+
+{ "name": "UC09 - cenarios" }
+
+### CA-UC09-02 - Cancelar evento em planning → esperado: 409 Conflict
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/cancel
+Content-Type: application/json
+
+{ "reason": "budget" }
+
+### Preparacao - planejar, divulgar e iniciar vendas → esperado: 200 OK em cada
+PUT {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/planning
+Content-Type: application/json
+
+{ "date": "2099-06-01T18:00:00.000Z", "location": "Ginasio UTFPR", "budget": 5000, "responsibles": ["Diretoria"], "activities": ["Futsal"] }
+
+###
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/publish
+
+###
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/start-sales
+Content-Type: application/json
+
+{ "ticketPrice": 25, "salesDeadline": "2099-05-31T23:59:00.000Z" }
+
+### CA-UC09-03 - Motivo fora da RN06 → esperado: 422
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/cancel
+Content-Type: application/json
+
+{ "reason": "weather" }
+
+### CA-UC09-01 - Cancelar por vendas insuficientes → esperado: 200 OK, status cancelled
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/cancel
+Content-Type: application/json
+
+{ "reason": "insufficient_sales" }
+
+### CA-UC09-07 - Estado final: remarcar depois de cancelado → esperado: 409 Conflict
+PATCH {{baseUrl}}/events/{{criarEvento.response.body.eventId}}/reschedule
+Content-Type: application/json
+
+{ "reason": "weather" }
+
+### CA-UC09-07 - Cancelado sai da consulta publica → esperado: 404 Not Found
+GET {{baseUrl}}/events/{{criarEvento.response.body.eventId}}
+
+### CA-UC09-04 - Evento inexistente → esperado: 404 Not Found
+PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/cancel
+Content-Type: application/json
+
+{ "reason": "budget" }
+
+### CA-UC09-05 - eventId nao UUID → esperado: 400 Bad Request
+PATCH {{baseUrl}}/events/abc/cancel
+Content-Type: application/json
+
+{ "reason": "budget" }
