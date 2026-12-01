@@ -580,4 +580,54 @@ describe('Events PostgreSQL persistence', () => {
       await queryRunner.release();
     }
   });
+
+  it('UC10: registering a held event persists held inside the test transaction', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const repository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const now = new Date();
+      const event = new Event(
+        randomUUID(),
+        'UC10 held',
+        EventStatus.IN_ORGANIZATION,
+        new Date(now.getTime() - 60_000),
+        'Ginásio UTFPR',
+        5000,
+        ['Diretoria'],
+        ['Futsal'],
+        now,
+        now,
+        null,
+        25,
+        new Date(now.getTime() - 120_000),
+      );
+      await repository.save(event);
+
+      const loaded = await repository.findEventById(event.eventId);
+      expect(loaded?.getStatus()).toBe(EventStatus.IN_ORGANIZATION);
+      loaded!.registerEventHeld(now);
+      await repository.save(loaded!);
+
+      const [row] = await queryRunner.query(
+        'SELECT * FROM "events" WHERE "eventId" = $1',
+        [event.eventId],
+      );
+      expect(row.status).toBe(EventStatus.HELD);
+      expect(EventMapper.toDomain(row as EventOrmEntity).getStatus()).toBe(
+        EventStatus.HELD,
+      );
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
 });
