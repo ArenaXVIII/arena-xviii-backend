@@ -39,6 +39,7 @@ docker compose ps
 | `09-events-cancelar-evento.http` | Erros do cancelamento do UC09 (nao gravam) |
 | `10-events-registrar-realizacao.http` | Erros do registro da realizacao do UC10 (nao gravam) |
 | `11-events-registrar-inscricao.http` | Erros do registro de ingresso do UC05 (nao gravam) |
+| `12-events-confirmar-inscricao.http` | Erros da confirmacao do UC06 (nao confirmam ingressos) |
 | `run-checks.sh` | Assercoes automatizadas UC03/UC05/UC10/UC26/UC27/UC28 e durabilidade |
 
 ### Verificacao do UC09
@@ -71,6 +72,15 @@ Envia `POST /events/:eventId/tickets` para `eventId` nao UUID (`400`), evento
 inexistente (`404`) e e-mail invalido (`400`). No modo completo, tambem tenta
 registrar ingresso no evento criado pelo script, que esta `planned` (`409`):
 nada e gravado.
+
+### Verificacao do UC06
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc06-readonly
+```
+
+Envia `PATCH /events/:eventId/tickets/:ticketId/confirm` para identificadores
+invalidos (`400`) e ingresso inexistente (`404`). Nenhum ingresso e confirmado.
 
 ### Verificacao do UC08
 

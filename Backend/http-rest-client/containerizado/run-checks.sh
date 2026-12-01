@@ -15,6 +15,7 @@ UC08_READONLY=0
 UC09_READONLY=0
 UC10_READONLY=0
 UC05_READONLY=0
+UC06_READONLY=0
 pass=0
 fail=0
 
@@ -38,6 +39,8 @@ elif [ "${1:-}" = "--uc10-readonly" ]; then
   UC10_READONLY=1
 elif [ "${1:-}" = "--uc05-readonly" ]; then
   UC05_READONLY=1
+elif [ "${1:-}" = "--uc06-readonly" ]; then
+  UC06_READONLY=1
 fi
 
 cd "$(dirname "$0")/../.." || exit 1
@@ -251,6 +254,13 @@ uc05_readonly_checks() {
     "$(post_status "$unknown" '{"name":"Ana","email":"invalido"}')"
 }
 
+uc06_readonly_checks() {
+  check 'UC06 IDs nao UUID 400' '400' \
+    "$(patch_status "$BASE/events/abc/tickets/not-a-uuid/confirm" '{}')"
+  check 'UC06 ingresso inexistente 404' '404' \
+    "$(patch_status "$BASE/events/00000000-0000-4000-8000-000000000005/tickets/00000000-0000-4000-8000-000000000099/confirm" '{}')"
+}
+
 if [ "$UC09_READONLY" -eq 1 ]; then
   printf 'UC09 - VERIFICACAO SEM GRAVACAO\n'
   uc09_readonly_checks
@@ -270,6 +280,14 @@ fi
 if [ "$UC05_READONLY" -eq 1 ]; then
   printf 'UC05 - VERIFICACAO SEM GRAVACAO\n'
   uc05_readonly_checks
+  printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
+  [ "$fail" -eq 0 ]
+  exit $?
+fi
+
+if [ "$UC06_READONLY" -eq 1 ]; then
+  printf 'UC06 - VERIFICACAO SEM GRAVACAO\n'
+  uc06_readonly_checks
   printf '\nResultado: %d ok, %d falha(s)\n' "$pass" "$fail"
   [ "$fail" -eq 0 ]
   exit $?
@@ -576,6 +594,10 @@ if [ "$id_valid" = 'válido' ]; then
   check 'UC05 evento fora de organizacao 409' '409' \
     "$(post_status "$BASE/events/$created_id/tickets" '{"name":"Ana","email":"ana@example.com"}')"
 fi
+
+# UC06: confirmacao usa somente IDs inexistentes; nao altera dados.
+printf '\nCASO DE USO - UC06 CONFIRMAR INSCRICAO\n'
+uc06_readonly_checks
 
 printf '\nCASO DE USO - LISTAGEM UC26\n'
 listing_status="$(curl --silent --show-error --max-time 10 \
