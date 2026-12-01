@@ -11,4 +11,3 @@ PATCH {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/held
 
 ### CA-UC10-01 - Registrar realizacao -> esperado: 200 OK, status held
 PATCH {{baseUrl}}/events/{{eventId}}/held
-

@@ -37,7 +37,7 @@ docker compose ps
 | `08-events-remarcar-evento.http` | Erros da remarcacao do UC08 (nao gravam) |
 | `09-events-cancelar-evento.http` | Erros do cancelamento do UC09 (nao gravam) |
 | `10-events-registrar-realizacao.http` | Erros do registro da realizacao do UC10 (nao gravam) |
-| `run-checks.sh` | Assercoes automatizadas UC03/UC26/UC27/UC28 e durabilidade |
+| `run-checks.sh` | Assercoes automatizadas UC03/UC10/UC26/UC27/UC28 e durabilidade |
 
 ### Verificacao do UC09
 
