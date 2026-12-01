@@ -289,4 +289,69 @@ describe('Events PostgreSQL persistence', () => {
       }
     },
   );
+
+  it('UC27: finds only published, non-deleted events by identifier using isolated fixtures', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const repository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const date = new Date('2026-11-24T18:00:00.000Z');
+      const published = new Event(
+        randomUUID(),
+        'UC27 published',
+        EventStatus.PUBLISHED,
+        date,
+        'UTFPR Medianeira',
+      );
+      const planned = new Event(
+        randomUUID(),
+        'UC27 planned',
+        EventStatus.PLANNED,
+        date,
+        'UTFPR Medianeira',
+      );
+      const deleted = new Event(
+        randomUUID(),
+        'UC27 deleted',
+        EventStatus.PUBLISHED,
+        date,
+        'UTFPR Medianeira',
+        null,
+        [],
+        [],
+        new Date(),
+        new Date(),
+        new Date(),
+      );
+      for (const fixture of [published, planned, deleted]) {
+        await repository.save(fixture);
+      }
+
+      const found = await repository.findPublishedEventById(
+        published.eventId,
+      );
+      expect(found?.eventId).toBe(published.eventId);
+      expect(found?.getStatus()).toBe(EventStatus.PUBLISHED);
+      await expect(
+        repository.findPublishedEventById(planned.eventId),
+      ).resolves.toBeNull();
+      await expect(
+        repository.findPublishedEventById(deleted.eventId),
+      ).resolves.toBeNull();
+      await expect(
+        repository.findPublishedEventById(randomUUID()),
+      ).resolves.toBeNull();
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
 });

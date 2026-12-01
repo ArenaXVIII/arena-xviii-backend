@@ -85,6 +85,19 @@ export class InMemoryEventsRepository implements IEventsRepository {
     };
   }
 
+  findPublishedEventById(eventId: string): Promise<Event | null> {
+    const event = this.events.get(eventId);
+    if (
+      !event ||
+      event.getStatus() !== EventStatus.PUBLISHED ||
+      event.deletedAt !== null
+    ) {
+      return Promise.resolve(null);
+    }
+
+    return Promise.resolve(this.clone(event));
+  }
+
   seed(event: Event): void {
     this.events.set(event.eventId, this.clone(event));
   }

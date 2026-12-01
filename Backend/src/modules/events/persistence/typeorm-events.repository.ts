@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, SelectQueryBuilder } from 'typeorm';
+import { IsNull, Repository, SelectQueryBuilder } from 'typeorm';
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
 import { Event } from '../entities/event.entity.js';
 import { EventListingDataInconsistencyException } from '../exceptions/event-listing-data-inconsistency.exception.js';
@@ -57,6 +57,17 @@ export class TypeOrmEventsRepository implements IEventsRepository {
       limit: query.limit,
       total,
     };
+  }
+
+  async findPublishedEventById(eventId: string): Promise<Event | null> {
+    const entity = await this.ormRepository.findOne({
+      where: {
+        eventId,
+        status: EventStatus.PUBLISHED,
+        deletedAt: IsNull(),
+      },
+    });
+    return entity ? EventMapper.toDomain(entity) : null;
   }
 
   private createPublishedEventsQuery(

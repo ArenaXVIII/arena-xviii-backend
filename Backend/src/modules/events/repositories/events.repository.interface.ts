@@ -19,4 +19,5 @@ export interface IEventsRepository {
   findEventById(eventId: string): Promise<Event | null>;
   save(event: Event): Promise<Event>;
   listPublishedEvents(query: EventListingQuery): Promise<EventListingPage>;
+  findPublishedEventById(eventId: string): Promise<Event | null>;
 }

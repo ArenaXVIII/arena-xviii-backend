@@ -70,6 +70,15 @@ export class EventsService {
     );
   }
 
+  async getEventById(eventId: string): Promise<Event> {
+    const event = await this.eventsRepository.findPublishedEventById(eventId);
+    if (!event) {
+      throw new EventNotFoundException();
+    }
+
+    return event;
+  }
+
   async listEvents(
     query: Partial<EventListingQuery> = {},
   ): Promise<EventListingPage> {
