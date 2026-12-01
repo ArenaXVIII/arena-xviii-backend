@@ -5,6 +5,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { CreateEventsTable1794873600000 } from './database/migrations/1794873600000-create-events-table.js';
 import { AddTicketSalesToEvents1796342400000 } from './database/migrations/1796342400000-add-ticket-sales-to-events.js';
+import { AddRescheduleReasonToEvents1796428800000 } from './database/migrations/1796428800000-add-reschedule-reason-to-events.js';
 import { EventsModule } from './modules/events/events.module.js';
 
 const isTestRuntime = process.env.NODE_ENV === 'test';
@@ -38,6 +39,7 @@ function requiredEnvironmentVariable(name: string): string {
               migrations: [
         CreateEventsTable1794873600000,
         AddTicketSalesToEvents1796342400000,
+        AddRescheduleReasonToEvents1796428800000,
       ],
             }),
           }),

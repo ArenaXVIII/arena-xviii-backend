@@ -1,5 +1,6 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
+import { RescheduleReason } from '../../../common/enum/reschedule-reason.enum.js';
 
 @Entity({ name: 'events' })
 export class EventOrmEntity {
@@ -45,4 +46,7 @@ export class EventOrmEntity {
 
   @Column({ type: 'timestamptz', nullable: true, name: 'salesDeadline' })
   salesDeadline!: Date | null;
+
+  @Column({ type: 'text', nullable: true, name: 'rescheduleReason' })
+  rescheduleReason!: RescheduleReason | null;
 }

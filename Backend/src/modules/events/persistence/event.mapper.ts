@@ -18,6 +18,7 @@ export class EventMapper {
     entity.deletedAt = event.deletedAt;
     entity.ticketPrice = event.ticketPrice;
     entity.salesDeadline = event.salesDeadline;
+    entity.rescheduleReason = event.rescheduleReason;
 
     return entity;
   }
@@ -37,6 +38,7 @@ export class EventMapper {
       entity.deletedAt,
       entity.ticketPrice ?? null,
       entity.salesDeadline ?? null,
+      entity.rescheduleReason ?? null,
     );
   }
 }

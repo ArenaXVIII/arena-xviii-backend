@@ -16,6 +16,8 @@ import { EventRescheduleRequiresNewDateException } from '../../common/exceptions
 import { EventInvalidSalesDeadlineException } from '../../common/exceptions/event-invalid-sales-deadline.exception.js';
 import { EventInvalidTicketPriceException } from '../../common/exceptions/event-invalid-ticket-price.exception.js';
 import { EventSalesMissingFieldsException } from '../../common/exceptions/event-sales-missing-fields.exception.js';
+import { EventInvalidRescheduleReasonException } from '../../common/exceptions/event-invalid-reschedule-reason.exception.js';
+import { EventNotInOrganizationException } from '../../common/exceptions/event-not-in-organization.exception.js';
 import { EventNotPublishedException } from '../../common/exceptions/event-not-published.exception.js';
 import { EventNotPlannedException } from '../../common/exceptions/event-not-planned.exception.js';
 import { EventPlanningIncompleteException } from '../../common/exceptions/event-planning-incomplete.exception.js';
@@ -29,6 +31,8 @@ import { EventPlanningIncompleteException } from '../../common/exceptions/event-
   EventNameChangeNotAllowedException,
   EventPlanningNotAllowedException,
   EventNotPublishedException,
+  EventNotInOrganizationException,
+  EventInvalidRescheduleReasonException,
   EventPlanningMissingFieldsException,
   EventSalesMissingFieldsException,
   EventInvalidBudgetException,
@@ -53,7 +57,8 @@ export class EventsExceptionFilter implements ExceptionFilter {
       exception instanceof EventNotPlannedException ||
       exception instanceof EventNameChangeNotAllowedException ||
       exception instanceof EventPlanningNotAllowedException ||
-      exception instanceof EventNotPublishedException
+      exception instanceof EventNotPublishedException ||
+      exception instanceof EventNotInOrganizationException
     ) {
       response.status(HttpStatus.CONFLICT).json({
         statusCode: HttpStatus.CONFLICT,
@@ -77,6 +82,7 @@ export class EventsExceptionFilter implements ExceptionFilter {
     if (
       exception instanceof EventNameRequiredException ||
       exception instanceof EventInvalidBudgetException ||
+      exception instanceof EventInvalidRescheduleReasonException ||
       exception instanceof EventInvalidTicketPriceException ||
       exception instanceof EventInvalidSalesDeadlineException ||
       exception instanceof EventRescheduleRequiresNewDateException

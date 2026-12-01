@@ -18,6 +18,8 @@ import { toListEventsResponse } from './mappers/list-events-response.mapper.js';
 import { GetEventResponseDto } from './dtos/get-event-response.dto.js';
 import { toGetEventResponse } from './mappers/get-event-response.mapper.js';
 import { EventIdParamsDto } from './dtos/event-id-params.dto.js';
+import { RescheduleEventDto } from './dtos/reschedule-event.dto.js';
+import { toRescheduleEventResponse } from './mappers/reschedule-event-response.mapper.js';
 import { StartSalesDto } from './dtos/start-sales.dto.js';
 import { toStartSalesResponse } from './mappers/start-sales-response.mapper.js';
 import { DefinePlanningDto } from './dtos/define-planning.dto.js';
@@ -72,6 +74,18 @@ export class EventsController {
       activities: body.activities ?? [],
     });
     return toDefinePlanningResponse(response);
+  }
+
+  @Patch(':eventId/reschedule')
+  async reschedule(
+    @Param() params: EventIdParamsDto,
+    @Body() body: RescheduleEventDto,
+  ) {
+    const response = await this.eventsService.rescheduleEvent(
+      params.eventId,
+      body?.reason ?? null,
+    );
+    return toRescheduleEventResponse(response);
   }
 
   @Patch(':eventId/start-sales')

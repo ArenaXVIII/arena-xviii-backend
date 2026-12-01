@@ -13,6 +13,7 @@ import {
   type EventPlanningData,
   type EventSalesData,
 } from '../entities/event.entity.js';
+import { RescheduleEventResponseDto } from '../dtos/reschedule-event-response.dto.js';
 import { StartSalesResponseDto } from '../dtos/start-sales-response.dto.js';
 import { DefinePlanningResponseDto } from '../dtos/define-planning-response.dto.js';
 import { PublishEventResponseDto } from '../dtos/publish-event-response.dto.js';
@@ -73,6 +74,28 @@ export class EventsService {
       savedEvent.getStatus(),
       savedEvent.getUpdatedAt(),
       'Evento divulgado com sucesso.',
+    );
+  }
+
+  async rescheduleEvent(
+    eventId: string,
+    reason: string | null,
+  ): Promise<RescheduleEventResponseDto> {
+    const event = await this.eventsRepository.findEventById(eventId);
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundException();
+    }
+
+    event.reschedule(reason);
+
+    const savedEvent = await this.eventsRepository.save(event);
+
+    return new RescheduleEventResponseDto(
+      savedEvent.eventId,
+      savedEvent.getStatus(),
+      savedEvent.rescheduleReason!,
+      savedEvent.getUpdatedAt(),
+      'Evento remarcado com sucesso.',
     );
   }
 

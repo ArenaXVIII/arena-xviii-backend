@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
+import { RescheduleReason } from '../../../common/enum/reschedule-reason.enum.js';
+import { EventInvalidRescheduleReasonException } from '../../../common/exceptions/event-invalid-reschedule-reason.exception.js';
+import { EventNotInOrganizationException } from '../../../common/exceptions/event-not-in-organization.exception.js';
 import { EventInvalidBudgetException } from '../../../common/exceptions/event-invalid-budget.exception.js';
 import { EventNameChangeNotAllowedException } from '../../../common/exceptions/event-name-change-not-allowed.exception.js';
 import { EventNameRequiredException } from '../../../common/exceptions/event-name-required.exception.js';
@@ -49,6 +52,7 @@ export class Event {
   private updatedAt: Date;
   private _ticketPrice: number | null;
   private _salesDeadline: Date | null;
+  private _rescheduleReason: RescheduleReason | null;
 
   static create(name: string): Event {
     const normalizedName = name?.trim();
@@ -86,6 +90,7 @@ export class Event {
     public readonly deletedAt: Date | null = null,
     ticketPrice: number | null = null,
     salesDeadline: Date | null = null,
+    rescheduleReason: RescheduleReason | null = null,
   ) {
     this._name = name;
     this.status = status ?? EventStatus.PLANNING;
@@ -97,6 +102,11 @@ export class Event {
     this.updatedAt = updatedAt;
     this._ticketPrice = ticketPrice;
     this._salesDeadline = salesDeadline;
+    this._rescheduleReason = rescheduleReason;
+  }
+
+  get rescheduleReason(): RescheduleReason | null {
+    return this._rescheduleReason;
   }
 
   get ticketPrice(): number | null {
@@ -200,6 +210,24 @@ export class Event {
     }
 
     this._name = normalizedName;
+    this.updatedAt = new Date();
+  }
+
+  // Caso de uso: Remarcar Evento (UC08)
+  public reschedule(reason: string | null): void {
+    // RN-UC08-01: somente Em Organizacao -> Remarcado
+    if (this.status !== EventStatus.IN_ORGANIZATION) {
+      throw new EventNotInOrganizationException();
+    }
+
+    // RN03 / RN-UC08-02: motivo obrigatorio, clima ou local
+    const validReasons: readonly string[] = Object.values(RescheduleReason);
+    if (!reason || !validReasons.includes(reason)) {
+      throw new EventInvalidRescheduleReasonException();
+    }
+
+    this._rescheduleReason = reason as RescheduleReason;
+    this.status = EventStatus.RESCHEDULED;
     this.updatedAt = new Date();
   }
 

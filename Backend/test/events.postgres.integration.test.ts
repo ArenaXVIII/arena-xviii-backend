@@ -5,6 +5,7 @@ import { DataSource } from 'typeorm';
 import { EventStatus } from '../src/common/enum/event-status.enum.js';
 import { CreateEventsTable1794873600000 } from '../src/database/migrations/1794873600000-create-events-table.js';
 import { AddTicketSalesToEvents1796342400000 } from '../src/database/migrations/1796342400000-add-ticket-sales-to-events.js';
+import { AddRescheduleReasonToEvents1796428800000 } from '../src/database/migrations/1796428800000-add-reschedule-reason-to-events.js';
 import { Event } from '../src/modules/events/entities/event.entity.js';
 import { EventListingDataInconsistencyException } from '../src/modules/events/exceptions/event-listing-data-inconsistency.exception.js';
 import { EventMapper } from '../src/modules/events/persistence/event.mapper.js';
@@ -62,6 +63,7 @@ describe('Events PostgreSQL persistence', () => {
       migrations: [
         CreateEventsTable1794873600000,
         AddTicketSalesToEvents1796342400000,
+        AddRescheduleReasonToEvents1796428800000,
       ],
       migrationsTableName: 'migrations',
       synchronize: false,
@@ -484,6 +486,33 @@ describe('Events PostgreSQL persistence', () => {
       // Decisao de 2026-12-01: in_organization continua visivel na busca publica.
       const visible = await repository.findPublishedEventById(created.eventId);
       expect(visible?.getStatus()).toBe(EventStatus.IN_ORGANIZATION);
+
+      // UC08: remarcar persiste rescheduled e o motivo
+      expect(visible?.rescheduleReason).toBeNull();
+      visible!.reschedule('venue');
+      await repository.save(visible!);
+      const [afterReschedule] = await queryRunner.query(
+        'SELECT * FROM "events" WHERE "eventId" = $1',
+        [created.eventId],
+      );
+      expect(afterReschedule.status).toBe(EventStatus.RESCHEDULED);
+      expect(afterReschedule.rescheduleReason).toBe('venue');
+      expect(
+        EventMapper.toDomain(afterReschedule as EventOrmEntity).ticketPrice,
+      ).toBe(25.5);
+      await expect(
+        repository.findPublishedEventById(created.eventId),
+      ).resolves.toBeNull();
+
+      // A coluna so aceita clima ou local (CHECK da migration).
+      await queryRunner.query('SAVEPOINT uc08_check');
+      await expect(
+        queryRunner.query(
+          'UPDATE "events" SET "rescheduleReason" = $1 WHERE "eventId" = $2',
+          ['money', created.eventId],
+        ),
+      ).rejects.toThrow();
+      await queryRunner.query('ROLLBACK TO SAVEPOINT uc08_check');
     } finally {
       await queryRunner.rollbackTransaction();
       await queryRunner.release();
