@@ -8,7 +8,8 @@ import {
   type IEventsRepository,
 } from '../repositories/events.repository.interface.js';
 import { EventNotFoundException } from '../../../common/exceptions/event-not-found.exception.js';
-import { Event } from '../entities/event.entity.js';
+import { Event, type EventPlanningData } from '../entities/event.entity.js';
+import { DefinePlanningResponseDto } from '../dtos/define-planning-response.dto.js';
 import { PublishEventResponseDto } from '../dtos/publish-event-response.dto.js';
 import { CreateEventResponseDto } from '../dtos/create-event-response.dto.js';
 
@@ -67,6 +68,27 @@ export class EventsService {
       savedEvent.getStatus(),
       savedEvent.getUpdatedAt(),
       'Evento divulgado com sucesso.',
+    );
+  }
+
+  async definePlanning(
+    eventId: string,
+    data: EventPlanningData,
+  ): Promise<DefinePlanningResponseDto> {
+    const event = await this.eventsRepository.findEventById(eventId);
+    if (!event || event.deletedAt !== null) {
+      throw new EventNotFoundException();
+    }
+
+    event.definePlanning(data);
+
+    const savedEvent = await this.eventsRepository.save(event);
+
+    return new DefinePlanningResponseDto(
+      savedEvent.eventId,
+      savedEvent.getStatus(),
+      savedEvent.getUpdatedAt(),
+      'Planejamento do evento definido com sucesso.',
     );
   }
 

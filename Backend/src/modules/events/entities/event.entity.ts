@@ -1,19 +1,42 @@
 import { randomUUID } from 'node:crypto';
 import { EventStatus } from '../../../common/enum/event-status.enum.js';
+import { EventInvalidBudgetException } from '../../../common/exceptions/event-invalid-budget.exception.js';
 import { EventNameChangeNotAllowedException } from '../../../common/exceptions/event-name-change-not-allowed.exception.js';
 import { EventNameRequiredException } from '../../../common/exceptions/event-name-required.exception.js';
 import { EventAlreadyPublishedException } from '../../../common/exceptions/event-already-published.exception.js';
 import { EventNotPlannedException } from '../../../common/exceptions/event-not-planned.exception.js';
 import { EventPlanningIncompleteException } from '../../../common/exceptions/event-planning-incomplete.exception.js';
+import { EventPlanningMissingFieldsException } from '../../../common/exceptions/event-planning-missing-fields.exception.js';
+import { EventPlanningNotAllowedException } from '../../../common/exceptions/event-planning-not-allowed.exception.js';
+import { EventRescheduleRequiresNewDateException } from '../../../common/exceptions/event-reschedule-requires-new-date.exception.js';
 
 const RENAME_BLOCKED_STATUSES: ReadonlySet<EventStatus> = new Set([
   EventStatus.CANCELLED,
   EventStatus.CLOSED,
 ]);
 
+// RN-UC02-01: somente Planejamento ou Remarcado podem ter o planejamento definido
+const PLANNABLE_STATUSES: ReadonlySet<EventStatus> = new Set([
+  EventStatus.PLANNING,
+  EventStatus.RESCHEDULED,
+]);
+
+export interface EventPlanningData {
+  date: Date | null;
+  location: string | null;
+  budget: number | null;
+  responsibles: string[];
+  activities: string[];
+}
+
 export class Event {
   private _name: string;
   private status: EventStatus;
+  private _date: Date | null;
+  private _location: string | null;
+  private _budget: number | null;
+  private _responsibles: string[];
+  private _activities: string[];
   private updatedAt: Date;
 
   static create(name: string): Event {
@@ -42,22 +65,47 @@ export class Event {
     public readonly eventId: string,
     name: string,
     status: EventStatus | null,
-    public readonly date: Date | null = null,
-    public readonly location: string | null = null,
-    public readonly budget: number | null = null,
-    public readonly responsibles: string[] = [],
-    public readonly activities: string[] = [],
+    date: Date | null = null,
+    location: string | null = null,
+    budget: number | null = null,
+    responsibles: string[] = [],
+    activities: string[] = [],
     public readonly createdAt: Date = new Date(),
     updatedAt: Date = new Date(),
     public readonly deletedAt: Date | null = null,
   ) {
     this._name = name;
     this.status = status ?? EventStatus.PLANNING;
+    this._date = date;
+    this._location = location;
+    this._budget = budget;
+    this._responsibles = responsibles;
+    this._activities = activities;
     this.updatedAt = updatedAt;
   }
 
   get name(): string {
     return this._name;
+  }
+
+  get date(): Date | null {
+    return this._date;
+  }
+
+  get location(): string | null {
+    return this._location;
+  }
+
+  get budget(): number | null {
+    return this._budget;
+  }
+
+  get responsibles(): string[] {
+    return this._responsibles;
+  }
+
+  get activities(): string[] {
+    return this._activities;
   }
 
   public getStatus(): EventStatus {
@@ -66,6 +114,50 @@ export class Event {
 
   public getUpdatedAt(): Date {
     return this.updatedAt;
+  }
+
+  // Caso de uso: Definir Planejamento do Evento (UC02)
+  public definePlanning(data: EventPlanningData): void {
+    if (!PLANNABLE_STATUSES.has(this.status)) {
+      throw new EventPlanningNotAllowedException();
+    }
+
+    const location = data.location?.trim() || null;
+    const responsibles = Event.normalizeList(data.responsibles);
+    const activities = Event.normalizeList(data.activities);
+
+    // RN-UC02-02 / FA03: planejamento so e aceito completo
+    const missing: string[] = [];
+    if (!data.date) missing.push('date');
+    if (!location) missing.push('location');
+    if (data.budget === null || data.budget === undefined) missing.push('budget');
+    if (responsibles.length === 0) missing.push('responsibles');
+    if (activities.length === 0) missing.push('activities');
+    if (missing.length > 0) {
+      throw new EventPlanningMissingFieldsException(missing);
+    }
+
+    // RN-UC02-04: Valor Monetario (finito, >= 0, ate 2 casas decimais)
+    if (!Event.isValidMonetaryAmount(data.budget!)) {
+      throw new EventInvalidBudgetException();
+    }
+
+    // RN-UC02-03 / FA04: remarcado exige data nova
+    if (
+      this.status === EventStatus.RESCHEDULED &&
+      this._date !== null &&
+      this._date.getTime() === data.date!.getTime()
+    ) {
+      throw new EventRescheduleRequiresNewDateException();
+    }
+
+    this._date = new Date(data.date!.getTime());
+    this._location = location;
+    this._budget = data.budget;
+    this._responsibles = responsibles;
+    this._activities = activities;
+    this.status = EventStatus.PLANNED;
+    this.updatedAt = new Date();
   }
 
   // Caso de uso: Alterar Evento (UC28)
@@ -112,12 +204,24 @@ export class Event {
   private getMissingPlanningFields(): string[] {
     const missing: string[] = [];
 
-    if (!this.date) missing.push('date');
-    if (!this.location) missing.push('location');
-    if (this.budget === null) missing.push('budget');
-    if (this.responsibles.length === 0) missing.push('responsibles');
-    if (this.activities.length === 0) missing.push('activities');
+    if (!this._date) missing.push('date');
+    if (!this._location) missing.push('location');
+    if (this._budget === null) missing.push('budget');
+    if (this._responsibles.length === 0) missing.push('responsibles');
+    if (this._activities.length === 0) missing.push('activities');
 
     return missing;
+  }
+
+  private static normalizeList(values: string[] | null | undefined): string[] {
+    return (values ?? []).map((value) => value.trim()).filter(Boolean);
+  }
+
+  private static isValidMonetaryAmount(value: number): boolean {
+    return (
+      Number.isFinite(value) &&
+      value >= 0 &&
+      Math.abs(Math.round(value * 100) - value * 100) < 1e-6
+    );
   }
 }

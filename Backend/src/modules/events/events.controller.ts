@@ -4,6 +4,7 @@ import {
   Get,
   Param,
   Patch,
+  Put,
   Query,
   UseFilters,
 } from '@nestjs/common';
@@ -17,6 +18,9 @@ import { toListEventsResponse } from './mappers/list-events-response.mapper.js';
 import { GetEventParamsDto } from './dtos/get-event-params.dto.js';
 import { GetEventResponseDto } from './dtos/get-event-response.dto.js';
 import { toGetEventResponse } from './mappers/get-event-response.mapper.js';
+import { DefinePlanningParamsDto } from './dtos/define-planning-params.dto.js';
+import { DefinePlanningDto } from './dtos/define-planning.dto.js';
+import { toDefinePlanningResponse } from './mappers/define-planning-response.mapper.js';
 import { UpdateEventParamsDto } from './dtos/update-event-params.dto.js';
 import { UpdateEventDto } from './dtos/update-event.dto.js';
 import { UpdateEventResponseDto } from './dtos/update-event-response.dto.js';
@@ -53,6 +57,21 @@ export class EventsController {
       body.name,
     );
     return toUpdateEventResponse(event);
+  }
+
+  @Put(':eventId/planning')
+  async definePlanning(
+    @Param() params: DefinePlanningParamsDto,
+    @Body() body: DefinePlanningDto,
+  ) {
+    const response = await this.eventsService.definePlanning(params.eventId, {
+      date: body.date ? new Date(body.date) : null,
+      location: body.location ?? null,
+      budget: body.budget ?? null,
+      responsibles: body.responsibles ?? [],
+      activities: body.activities ?? [],
+    });
+    return toDefinePlanningResponse(response);
   }
 
   @Patch(':eventId/publish')

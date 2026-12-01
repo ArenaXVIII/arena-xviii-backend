@@ -9,6 +9,10 @@ import { EventAlreadyPublishedException } from '../../common/exceptions/event-al
 import { EventNotFoundException } from '../../common/exceptions/event-not-found.exception.js';
 import { EventNameChangeNotAllowedException } from '../../common/exceptions/event-name-change-not-allowed.exception.js';
 import { EventNameRequiredException } from '../../common/exceptions/event-name-required.exception.js';
+import { EventInvalidBudgetException } from '../../common/exceptions/event-invalid-budget.exception.js';
+import { EventPlanningMissingFieldsException } from '../../common/exceptions/event-planning-missing-fields.exception.js';
+import { EventPlanningNotAllowedException } from '../../common/exceptions/event-planning-not-allowed.exception.js';
+import { EventRescheduleRequiresNewDateException } from '../../common/exceptions/event-reschedule-requires-new-date.exception.js';
 import { EventNotPlannedException } from '../../common/exceptions/event-not-planned.exception.js';
 import { EventPlanningIncompleteException } from '../../common/exceptions/event-planning-incomplete.exception.js';
 
@@ -19,6 +23,10 @@ import { EventPlanningIncompleteException } from '../../common/exceptions/event-
   EventPlanningIncompleteException,
   EventNameRequiredException,
   EventNameChangeNotAllowedException,
+  EventPlanningNotAllowedException,
+  EventPlanningMissingFieldsException,
+  EventInvalidBudgetException,
+  EventRescheduleRequiresNewDateException,
 )
 export class EventsExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -35,7 +43,8 @@ export class EventsExceptionFilter implements ExceptionFilter {
     if (
       exception instanceof EventAlreadyPublishedException ||
       exception instanceof EventNotPlannedException ||
-      exception instanceof EventNameChangeNotAllowedException
+      exception instanceof EventNameChangeNotAllowedException ||
+      exception instanceof EventPlanningNotAllowedException
     ) {
       response.status(HttpStatus.CONFLICT).json({
         statusCode: HttpStatus.CONFLICT,
@@ -44,7 +53,20 @@ export class EventsExceptionFilter implements ExceptionFilter {
       return;
     }
 
-    if (exception instanceof EventNameRequiredException) {
+    if (exception instanceof EventPlanningMissingFieldsException) {
+      response.status(HttpStatus.UNPROCESSABLE_ENTITY).json({
+        statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
+        message: exception.message,
+        missingFields: exception.missingFields,
+      });
+      return;
+    }
+
+    if (
+      exception instanceof EventNameRequiredException ||
+      exception instanceof EventInvalidBudgetException ||
+      exception instanceof EventRescheduleRequiresNewDateException
+    ) {
       response.status(HttpStatus.UNPROCESSABLE_ENTITY).json({
         statusCode: HttpStatus.UNPROCESSABLE_ENTITY,
         message: exception.message,

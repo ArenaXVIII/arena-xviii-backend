@@ -409,4 +409,52 @@ describe('Events PostgreSQL persistence', () => {
       await queryRunner.release();
     }
   });
+
+  it('UC02: defining the planning persists all planning fields and the planned status', async () => {
+    if (!dataSource?.isInitialized) {
+      throw new Error('The PostgreSQL test DataSource was not initialized.');
+    }
+
+    const queryRunner = dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const repository = new TypeOrmEventsRepository(
+        queryRunner.manager.getRepository(EventOrmEntity),
+      );
+      const created = Event.create('UC02 planning');
+      await repository.save(created);
+
+      const loaded = await repository.findEventById(created.eventId);
+      loaded!.definePlanning({
+        date: new Date('2026-11-24T18:00:00.000Z'),
+        location: 'Ginásio UTFPR',
+        budget: 1234.56,
+        responsibles: ['Diretoria'],
+        activities: ['Futsal', 'Vôlei'],
+      });
+      await repository.save(loaded!);
+
+      const rows = await queryRunner.query(
+        'SELECT * FROM "events" WHERE "eventId" = $1',
+        [created.eventId],
+      );
+      expect(rows).toHaveLength(1);
+      const stored = EventMapper.toDomain(rows[0] as EventOrmEntity);
+      expect(stored.getStatus()).toBe(EventStatus.PLANNED);
+      expect(stored.name).toBe('UC02 planning');
+      expect(stored.date?.toISOString()).toBe('2026-11-24T18:00:00.000Z');
+      expect(stored.location).toBe('Ginásio UTFPR');
+      expect(stored.budget).toBe(1234.56);
+      expect(stored.responsibles).toEqual(['Diretoria']);
+      expect(stored.activities).toEqual(['Futsal', 'Vôlei']);
+
+      stored.publish();
+      expect(stored.getStatus()).toBe(EventStatus.PUBLISHED);
+    } finally {
+      await queryRunner.rollbackTransaction();
+      await queryRunner.release();
+    }
+  });
 });
