@@ -1,4 +1,4 @@
-# Verificacao HTTP containerizada - UC02, UC03, UC04, UC05, UC06, UC07, UC08, UC09, UC10, UC26, UC27 e UC28
+# Verificacao HTTP containerizada - UC02, UC03, UC04, UC05, UC06, UC07, UC08, UC09, UC10, UC11, UC26, UC27 e UC28
 
 ## Finalidade
 
@@ -15,7 +15,8 @@ Esta colecao verifica a API ARENA XVIII em execucao na porta publicada `3000`. O
   `AddRescheduleReasonToEvents1796428800000` (UC08),
   `AddCancellationReasonToEvents1796515200000` (UC09) e
   `CreateTicketsTable1796601600000` (UC05) e
-  `CreateEventTasksTable1796688000000` (UC07) aplicadas. Sem elas, a checagem
+  `CreateEventTasksTable1796688000000` (UC07) e
+  `AddFinancialClosingToEvents1796774400000` (UC11) aplicadas. Sem elas, a checagem
   "nenhuma migration pendente" do modo completo falha.
 - UC10 nao adiciona migration: o status `held` ja existe no enum persistido.
 
@@ -42,7 +43,8 @@ docker compose ps
 | `11-events-registrar-inscricao.http` | Erros do registro de ingresso do UC05 (nao gravam) |
 | `12-events-confirmar-inscricao.http` | Erros da confirmacao do UC06 (nao confirmam ingressos) |
 | `13-events-acompanhar-tarefas.http` | Validacoes sem gravar tarefas do UC07 |
-| `run-checks.sh` | Assercoes automatizadas UC03/UC05/UC06/UC07/UC10/UC26/UC27/UC28 e durabilidade |
+| `14-events-fechamento-financeiro.http` | Validacoes sem fechar evento do UC11 |
+| `run-checks.sh` | Assercoes automatizadas UC03/UC05/UC06/UC07/UC10/UC11/UC26/UC27/UC28 e durabilidade |
 
 ### Verificacao do UC09
 
@@ -94,6 +96,17 @@ Envia somente requisicoes que nao gravam: identificador invalido (`400`),
 tipo de descricao invalido (`400`) e evento inexistente (`404`). No modo
 completo, o evento criado pelo proprio script permanece em `planned`; criar,
 listar ou concluir tarefa para ele retorna `409`.
+
+### Verificacao do UC11
+
+```bash
+bash http-rest-client/containerizado/run-checks.sh --uc11-readonly
+```
+
+Envia somente requisicoes que nao gravam: `eventId` invalido (`400`), evento
+inexistente (`404`) e despesas com tipo invalido (`400`). No modo completo,
+depois do UC09, o evento criado pelo script ainda esta `planned`; tentar fechar
+financeiramente retorna `409`, sem gravar o fechamento.
 
 ### Verificacao do UC08
 
@@ -206,7 +219,7 @@ definindo-o dentro do comando Bash.
 O modo completo sem argumento e o modo `--durability` mantem as verificacoes do
 UC03 e gravam um evento de cadastro no banco de desenvolvimento. `--durability`
 reinicia somente o contêiner `api`. Execute esses modos apenas com autorizacao
-expressa para gravacao/reinicio; `--uc26-readonly` nao realiza essas operacoes.
+expressa para gravacao/reinicio; `--ucNN-readonly` nao realiza essas operacoes.
 
 O helper de persistencia le `POSTGRES_USER` e `POSTGRES_DB` do container `postgres`, consulta apenas o `eventId` criado pela propria execucao e compara o JSON completo da linha antes/depois do restart. O corpo HTTP de cadastro valida os campos `eventId`, `status`, `createdAt` e `message`, e rejeita propriedades extras.
 

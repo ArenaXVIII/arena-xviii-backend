@@ -1,0 +1,19 @@
+@baseUrl = http://localhost:3000
+
+### CA-UC11-07 - eventId invalido -> esperado: 400 Bad Request
+POST {{baseUrl}}/events/abc/financial-closing
+Content-Type: application/json
+
+{ "expensesTotal": 0 }
+
+### CA-UC11-05 - Evento inexistente -> esperado: 404 Not Found
+POST {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/financial-closing
+Content-Type: application/json
+
+{ "expensesTotal": 0 }
+
+### CA-UC11-03 - Tipo de despesas invalido -> esperado: 400 Bad Request
+POST {{baseUrl}}/events/00000000-0000-4000-8000-000000000999/financial-closing
+Content-Type: application/json
+
+{ "expensesTotal": "10.00" }
