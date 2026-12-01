@@ -29,7 +29,7 @@ Os testes foram escritos antes e falharam pelo motivo certo: o método não exis
 | `pnpm test:e2e` | 4 arquivos, 23 testes (antes: 3 e 18) |
 | `run-checks.sh --uc27-readonly` | 4/4, contra a API em memória na porta 3027 |
 | `run-checks.sh --uc26-readonly` | 15/15, mesma API |
-| `pnpm test:integration` | Não executado |
+| `pnpm test:integration` | 1 arquivo, 5 testes, no banco de testes isolado |
 
 ## O que deu errado ou ficou diferente
 
@@ -38,7 +38,7 @@ Os testes foram escritos antes e falharam pelo motivo certo: o método não exis
 
 ## O que não foi executado
 
-O Docker Desktop não estava rodando e não existe `.env` em `Backend/`. Por isso, o teste PostgreSQL novo foi escrito, mas não rodou, e a verificação containerizada também não. O banco de desenvolvimento não foi tocado.
+Na primeira passada o Docker Desktop estava parado. Depois que a estudante o abriu, só o contêiner de testes `arenaxviii-postgres-test` foi iniciado, e a integração passou (5/5). Sem `.env`, o Compose passou a chamar o projeto de `backend` (nome da pasta nova) e criou um volume vazio `backend_arenaxviii_postgres_test_data` antes de o nome `arena-xviii-backend` ser fixado por variável de ambiente; esse volume não foi removido. A verificação containerizada completa não foi executada e o banco de desenvolvimento não foi tocado.
 
 ## Artefatos e pendências
 
@@ -46,4 +46,4 @@ Os artefatos estão em `docs/planejamento/uc27-buscar-evento/` (`00` a `07`), e 
 
 **Próximo passo:** UC28 — Alterar Evento, com `uc-alterar-cobertura-real.md` e depois `uc-alterar.md`.
 
-**Perguntas em aberto:** nenhuma que bloqueie; falta rodar a integração PostgreSQL quando o Docker estiver disponível.
+**Perguntas em aberto:** nenhuma que bloqueie.

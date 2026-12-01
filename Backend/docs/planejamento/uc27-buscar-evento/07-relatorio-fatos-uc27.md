@@ -10,7 +10,7 @@
 | `bash -n run-checks.sh` | exit 0 |
 | `run-checks.sh --uc27-readonly` (API `NODE_ENV=test`, porta 3027) | 4/4 ok |
 | `run-checks.sh --uc26-readonly` (mesma API) | 15/15 ok |
-| `pnpm test:integration` | Não executado — Docker Desktop parado, sem `.env` (Aguardando evidência) |
+| `pnpm test:integration` | Exit 0; 1 arquivo, 5 testes, no contêiner `arenaxviii-postgres-test` (variáveis `TEST_DB_*` passadas na linha de comando; sem `.env`) |
 | Verificação containerizada | Não executada (Aguardando evidência) |
 
 Commits: `637a494`, `d7eb230`, `49379c6`, `14ff2a2`. Nenhum push, Issue ou PR.

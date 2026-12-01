@@ -14,4 +14,4 @@
 | CA-UC27-10 | e2e › CA-UC27-01/08/10 (`status` e `updatedAt` inalterados) | — | Atendido |
 | CA-UC27-11 | Todos acima | `events/uc27-buscar-evento/test-scenarios.http` | Atendido |
 
-O teste PostgreSQL (`test/events.postgres.integration.test.ts` › "UC27: finds only published…") foi escrito, mas **não executado**: Docker Desktop parado e sem `.env` local. Situação: **Aguardando evidência**.
+O teste PostgreSQL (`test/events.postgres.integration.test.ts` › "UC27: finds only published…") foi executado em 2026-12-01 contra o contêiner `arenaxviii-postgres-test` (porta 5434): `pnpm test:integration` com 1 arquivo e 5 testes, todos passando. Situação: **Atendido**.
